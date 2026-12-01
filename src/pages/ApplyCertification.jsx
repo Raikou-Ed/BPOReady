@@ -1575,39 +1575,61 @@ export default function ApplyCertification() {
 
         </div>
       </div>
-      {savedCertificate && (
-        <CelebrationModal
-          isOpen={showCelebration && currentStep === "STAGE_4_RESULT"}
-          onClose={() => setShowCelebration(false)}
-          title={
-            savedCertificate.passed
-              ? "Congratulations! You Are BPO Certified!"
-              : "Certification Exam Complete"
-          }
-          subtitle={
-            savedCertificate.passed
-              ? `You officially passed all 3 certification stages with an accredited composite score of ${savedCertificate.overallScore}% (${savedCertificate.cefrLevel})!`
-              : `You completed the 3-stage exam with ${savedCertificate.overallScore}%. Keep sharpening your weak stage and retake anytime!`
-          }
-          score={savedCertificate.overallScore}
-          passed={Boolean(savedCertificate.passed)}
-          badge={
-            savedCertificate.passed
-              ? {
-                  icon: "🎓",
-                  name: "BPO Certified",
-                  description: "Earned Official Certificate of BPO Voice Readiness!",
-                }
-              : null
-          }
-          primaryAction={
-            savedCertificate.passed
-              ? { label: "📥 Download Certificate Now", onClick: handleDownloadCertificate }
-              : null
-          }
-          secondaryLabel="View 3-Stage Performance Audit"
-        />
-      )}
+      {savedCertificate && (() => {
+        const certPassed = Boolean(savedCertificate.passed);
+        const targetComposite = prereqs.min_exam_composite || 85;
+        const certGap = Math.max(1, Math.ceil(targetComposite - (savedCertificate.overallScore || 0)));
+        const stageScores = [
+          { name: "Stage 1 Reading", value: savedCertificate.stage1ReadingScore || 0, to: "/ParagraphReading", icon: "📖" },
+          { name: "Stage 2 HR Interview", value: savedCertificate.stage2InterviewScore || 0, to: "/MockInterview", icon: "🎙️" },
+          { name: "Stage 3 Inbound Call", value: savedCertificate.stage3CallScore || 0, to: "/call-simulation", icon: "📞" },
+        ];
+        const weakestStage = stageScores.reduce((m, c) => (c.value < m.value ? c : m), stageScores[0]);
+        return (
+          <CelebrationModal
+            isOpen={showCelebration && currentStep === "STAGE_4_RESULT"}
+            onClose={() => setShowCelebration(false)}
+            title={
+              certPassed
+                ? "Congratulations! You Are BPO Certified!"
+                : "Almost There! Keep Strengthening Weak Stages"
+            }
+            subtitle={
+              certPassed
+                ? `You officially passed all 3 certification stages with an accredited composite score of ${savedCertificate.overallScore}% (${savedCertificate.cefrLevel})!`
+                : `You achieved ${savedCertificate.overallScore}% — ${certGap} point${certGap === 1 ? "" : "s"} below the ${targetComposite}% composite benchmark (each stage also requires ≥ ${prereqs.min_stage_score}%).`
+            }
+            score={savedCertificate.overallScore}
+            targetScore={!certPassed ? targetComposite : null}
+            passed={certPassed}
+            remediation={
+              !certPassed
+                ? {
+                    isZeroScore: false,
+                    title: `Lowest Stage: ${weakestStage.name} (${weakestStage.value}%)`,
+                    description: `Practice ${weakestStage.name} to bring every exam stage above ${prereqs.min_stage_score}% before retaking.`,
+                    action: { label: `Practice ${weakestStage.name} →`, to: weakestStage.to, icon: weakestStage.icon },
+                  }
+                : null
+            }
+            badge={
+              certPassed
+                ? {
+                    icon: "🎓",
+                    name: "BPO Certified",
+                    description: "Earned Official Certificate of BPO Voice Readiness!",
+                  }
+                : null
+            }
+            primaryAction={
+              certPassed
+                ? { label: "📥 Download Certificate Now", onClick: handleDownloadCertificate }
+                : { label: `Practice ${weakestStage.name} →`, to: weakestStage.to }
+            }
+            secondaryLabel="View 3-Stage Performance Audit"
+          />
+        );
+      })()}
     </div>
   );
 }

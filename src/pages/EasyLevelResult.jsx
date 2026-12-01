@@ -281,6 +281,7 @@ const EasyLevelResult = () => {
         isFresh={Boolean(location.state?.result)}
         level="easy"
         score={numScore}
+        criteria={result?.criteria || []}
       />
     </div>
   );

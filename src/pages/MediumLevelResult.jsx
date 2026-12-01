@@ -283,6 +283,7 @@ const MediumLevelResult = () => {
         isFresh={Boolean(location.state?.result)}
         level="medium"
         score={numScore}
+        criteria={result?.criteria || []}
       />
     </div>
   );

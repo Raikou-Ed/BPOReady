@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchTrainingReadiness } from "../utils/trainingReadiness";
+import { buildReadingModalProps } from "../utils/remediationHelper";
 
 const CONFETTI_PIECES = [
   { left: "8%", delay: "0s", duration: "2.6s", color: "bg-blue-500", size: "w-2.5 h-2.5" },
@@ -17,7 +18,9 @@ const CONFETTI_PIECES = [
 ];
 
 /**
- * Animated celebratory post-session popup with confetti, badge unlocked, and next-step CTA.
+ * Animated celebratory / coaching post-session popup:
+ * - When `passed` is true: shows confetti, unlocked badge, and celebration CTA.
+ * - When `passed` is false: shows Gap-to-Goal progress, weakest-pillar diagnosis, and remediation CTA.
  */
 export default function CelebrationModal({
   isOpen,
@@ -25,24 +28,32 @@ export default function CelebrationModal({
   title = "Congratulations!",
   subtitle = "Great job completing your training session!",
   score = null,
+  targetScore = null,
   passed = true,
   badge = null,
+  remediation = null,
   milestoneText = null,
   primaryAction = null,
+  retryAction = null,
   secondaryLabel = "View Detailed Scorecard",
 }) {
   const navigate = useNavigate();
 
   if (!isOpen) return null;
 
-  const handlePrimary = () => {
+  const handleAction = (action) => {
     if (onClose) onClose();
-    if (primaryAction?.onClick) {
-      primaryAction.onClick();
-    } else if (primaryAction?.to) {
-      navigate(primaryAction.to);
+    if (action?.onClick) {
+      action.onClick();
+    } else if (action?.to) {
+      navigate(action.to);
     }
   };
+
+  const numScore = score != null ? Math.round(Number(score)) : 0;
+  const targetVal = targetScore != null ? Math.round(Number(targetScore)) : null;
+  const gapPoints = targetVal != null ? Math.max(0, targetVal - numScore) : 0;
+  const isZero = Boolean(remediation?.isZeroScore || (score != null && numScore <= 0));
 
   return (
     <div
@@ -52,7 +63,7 @@ export default function CelebrationModal({
       <style>{`
         @keyframes bpoConfettiFall {
           0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(360px) rotate(540deg); opacity: 0; }
+          100% { transform: translateY(380px) rotate(540deg); opacity: 0; }
         }
         @keyframes bpoPopIn {
           0% { transform: scale(0.88); opacity: 0; }
@@ -65,7 +76,7 @@ export default function CelebrationModal({
         style={{ animation: "bpoPopIn 0.25s ease-out forwards" }}
         className="relative overflow-hidden bg-white rounded-3xl shadow-2xl border border-gray-200 max-w-md w-full p-7 sm:p-8 text-center"
       >
-        {/* Confetti Layer for passing / milestone sessions */}
+        {/* Confetti Layer only when passing */}
         {passed && (
           <div className="pointer-events-none absolute inset-x-0 top-0 h-full overflow-hidden">
             {CONFETTI_PIECES.map((c, idx) => (
@@ -85,7 +96,7 @@ export default function CelebrationModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close celebration popup"
+          aria-label="Close session summary popup"
           className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold transition cursor-pointer z-10"
         >
           ✕
@@ -97,20 +108,28 @@ export default function CelebrationModal({
             className={`w-20 h-20 rounded-full flex items-center justify-center text-4xl shadow-md mb-4 border-4 ${
               passed
                 ? "bg-gradient-to-br from-amber-100 to-emerald-100 border-emerald-200"
-                : "bg-gradient-to-br from-blue-100 to-indigo-100 border-blue-200"
+                : isZero
+                  ? "bg-gradient-to-br from-rose-100 to-amber-100 border-rose-200"
+                  : "bg-gradient-to-br from-amber-100 to-orange-100 border-amber-200"
             }`}
           >
-            {passed ? (badge?.icon || "🏆") : "👏"}
+            {passed ? badge?.icon || "🏆" : isZero ? "🎤" : "🎯"}
           </div>
 
           <span
             className={`inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider mb-2 ${
               passed
                 ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                : "bg-blue-100 text-blue-800 border border-blue-200"
+                : isZero
+                  ? "bg-rose-100 text-rose-800 border border-rose-200"
+                  : "bg-amber-100 text-amber-800 border border-amber-200"
             }`}
           >
-            {passed ? "Milestone & Benchmark Met" : "Session Completed"}
+            {passed
+              ? "Milestone & Benchmark Met"
+              : isZero
+                ? "Microphone / Audio Check"
+                : "Coaching Focus Needed"}
           </span>
 
           <h2 className="text-2xl font-extrabold text-gray-900">{title}</h2>
@@ -119,10 +138,10 @@ export default function CelebrationModal({
             <div className="mt-3 inline-flex items-baseline gap-1 px-4 py-1.5 rounded-2xl bg-slate-50 border border-slate-200">
               <span
                 className={`text-3xl font-black ${
-                  passed ? "text-emerald-600" : "text-blue-600"
+                  passed ? "text-emerald-600" : isZero ? "text-rose-600" : "text-amber-600"
                 }`}
               >
-                {Math.round(Number(score))}
+                {numScore}
               </span>
               <span className="text-xs font-bold text-gray-400">/ 100</span>
             </div>
@@ -130,7 +149,52 @@ export default function CelebrationModal({
 
           <p className="text-sm text-gray-600 mt-3 leading-relaxed">{subtitle}</p>
 
-          {/* Achievement Badge Chip */}
+          {/* Gap-to-Goal Progress Bar (shown when score is below target) */}
+          {!passed && targetVal != null && !isZero && (
+            <div className="mt-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="text-gray-600">Progress to Benchmark</span>
+                <span className="text-amber-700">
+                  {numScore}% / {targetVal}% ({gapPoints} pt{gapPoints === 1 ? "" : "s"} needed)
+                </span>
+              </div>
+              <div className="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden relative">
+                <div
+                  className="h-full bg-amber-500 rounded-full transition-all duration-700"
+                  style={{ width: `${Math.min(100, Math.round((numScore / targetVal) * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Weakest-Pillar Diagnosis Card (when score not enough) */}
+          {!passed && remediation && (
+            <div
+              className={`mt-3 w-full rounded-2xl border p-3.5 flex items-start gap-3 text-left ${
+                isZero
+                  ? "bg-rose-50/80 border-rose-200"
+                  : "bg-amber-50/80 border-amber-200"
+              }`}
+            >
+              <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 flex items-center justify-center text-lg shrink-0 shadow-2xs">
+                {remediation.action?.icon || (isZero ? "🎙️" : "💡")}
+              </div>
+              <div className="min-w-0">
+                <p
+                  className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                    isZero ? "text-rose-700" : "text-amber-800"
+                  }`}
+                >
+                  {remediation.title}
+                </p>
+                <p className="text-xs text-gray-700 mt-0.5 leading-snug">
+                  {remediation.description}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Achievement Badge Chip (when passed) */}
           {badge && (
             <div className="mt-4 w-full rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 border border-amber-200 p-3.5 flex items-center gap-3 text-left">
               <div className="w-10 h-10 rounded-xl bg-white border border-amber-200 flex items-center justify-center text-xl shrink-0 shadow-2xs">
@@ -156,18 +220,27 @@ export default function CelebrationModal({
           )}
 
           {/* Action Buttons */}
-          <div className="mt-6 w-full flex flex-col gap-2.5">
+          <div className="mt-6 w-full flex flex-col gap-2">
             {primaryAction && (
               <button
                 type="button"
-                onClick={handlePrimary}
+                onClick={() => handleAction(primaryAction)}
                 className={`w-full py-3 rounded-xl font-bold text-sm text-white shadow-md transition cursor-pointer ${
                   passed
                     ? "bg-emerald-600 hover:bg-emerald-700"
-                    : "bg-blue-600 hover:bg-blue-700"
+                    : "bg-amber-600 hover:bg-amber-700"
                 }`}
               >
                 {primaryAction.label}
+              </button>
+            )}
+            {retryAction && primaryAction?.label !== retryAction.label && (
+              <button
+                type="button"
+                onClick={() => handleAction(retryAction)}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition cursor-pointer"
+              >
+                {retryAction.label}
               </button>
             )}
             <button
@@ -185,104 +258,9 @@ export default function CelebrationModal({
 }
 
 /**
- * Builds celebration modal props for Easy, Medium, and Hard reading result pages.
+ * Shared self-contained celebration/remediation wrapper for Easy, Medium, and Hard reading result pages.
  */
-function buildReadingCelebrationProps({ level = "easy", score = 0, readiness = null }) {
-  const numScore = Number(score || 0);
-  const lvl = String(level || "easy").toLowerCase();
-  const drillCount = readiness?.readingDrillCount || 0;
-  const reqDrills = readiness?.requiredReadingDrills || 5;
-  const justHitReadingMilestone = readiness?.readingCompleted && !readiness?.initialInterviewPassed;
-
-  if (lvl === "easy") {
-    const unlockedMedium = numScore >= 76;
-    return {
-      title: unlockedMedium ? "Congratulations! Medium Unlocked!" : "Great Effort on Easy Reading!",
-      subtitle: unlockedMedium
-        ? `You scored ${Math.round(numScore)}/100 and exceeded the 76% CEFR B2 benchmark — Medium Level is now open!`
-        : `Session completed with ${Math.round(numScore)}/100. Keep practicing to reach 76% and unlock Medium Level!`,
-      score: numScore,
-      passed: unlockedMedium || justHitReadingMilestone,
-      badge: unlockedMedium
-        ? { icon: "🚀", name: "Level Up: Medium Track", description: "Reached ≥ 76% CEFR B2 reading clarity." }
-        : justHitReadingMilestone
-          ? { icon: "📖", name: "Fluency Builder", description: `Completed ${reqDrills} reading & drill sessions!` }
-          : null,
-      milestoneText: justHitReadingMilestone
-        ? `🎯 Milestone Reached (${drillCount}/${reqDrills} drills)! You are now ready for the Initial Mock Interview!`
-        : !readiness?.readingCompleted && drillCount > 0
-          ? `📈 Progress toward Mock Interview: ${drillCount}/${reqDrills} reading & drill sessions completed.`
-          : null,
-      primaryAction: justHitReadingMilestone
-        ? { label: "Start Initial Mock Interview →", to: "/MockInterview" }
-        : unlockedMedium
-          ? { label: "Proceed to Medium Level →", to: "/medium-level-paragraph-reading" }
-          : { label: "Practice Again →", to: "/easy-level-paragraph-reading" },
-    };
-  }
-
-  if (lvl === "medium") {
-    const unlockedHard = numScore >= 90;
-    const passedMedium = numScore >= 76;
-    return {
-      title: unlockedHard
-        ? "Congratulations! Hard Level Unlocked!"
-        : passedMedium
-          ? "Congratulations! Strong Reading!"
-          : "Good Practice Session!",
-      subtitle: unlockedHard
-        ? `Outstanding ${Math.round(numScore)}/100! You achieved CEFR C1 mastery and unlocked Hard Level!`
-        : passedMedium
-          ? `Well done! You scored ${Math.round(numScore)}/100 and met the BPO hiring benchmark.`
-          : `You scored ${Math.round(numScore)}/100. Keep sharpening your fluency toward 76%+!`,
-      score: numScore,
-      passed: passedMedium || justHitReadingMilestone,
-      badge: unlockedHard
-        ? { icon: "🏆", name: "CEFR C1 Mastery", description: "Scored 90%+ and unlocked Hard Level!" }
-        : justHitReadingMilestone
-          ? { icon: "📖", name: "Fluency Builder", description: `Completed ${reqDrills} reading & drill sessions!` }
-          : null,
-      milestoneText: justHitReadingMilestone
-        ? `🎯 Milestone Reached (${drillCount}/${reqDrills} drills)! You are now ready for the Initial Mock Interview!`
-        : !readiness?.readingCompleted && drillCount > 0
-          ? `📈 Progress toward Mock Interview: ${drillCount}/${reqDrills} reading & drill sessions completed.`
-          : null,
-      primaryAction: justHitReadingMilestone
-        ? { label: "Start Initial Mock Interview →", to: "/MockInterview" }
-        : unlockedHard
-          ? { label: "Proceed to Hard Level →", to: "/hard-level-paragraph-reading" }
-          : { label: "Practice Medium Again →", to: "/medium-level-paragraph-reading" },
-    };
-  }
-
-  const passedHard = numScore >= 76;
-  return {
-    title: numScore >= 90 ? "Congratulations! CEFR C1 Voice!" : "Congratulations on Completing Hard Level!",
-    subtitle:
-      numScore >= 90
-        ? `Exceptional ${Math.round(numScore)}/100 on the advanced escalation passage!`
-        : `You completed the Hard Level challenge with ${Math.round(numScore)}/100.`,
-    score: numScore,
-    passed: passedHard || justHitReadingMilestone,
-    badge:
-      numScore >= 90
-        ? { icon: "👑", name: "Advanced Voice Pro", description: "Scored 90%+ on Hard Level escalation reading." }
-        : justHitReadingMilestone
-          ? { icon: "📖", name: "Fluency Builder", description: `Completed ${reqDrills} reading & drill sessions!` }
-          : null,
-    milestoneText: justHitReadingMilestone
-      ? `🎯 Milestone Reached (${drillCount}/${reqDrills} drills)! You are now ready for the Initial Mock Interview!`
-      : null,
-    primaryAction: justHitReadingMilestone
-      ? { label: "Start Initial Mock Interview →", to: "/MockInterview" }
-      : { label: "Go to Mock Interview Hub →", to: "/MockInterview" },
-  };
-}
-
-/**
- * Shared self-contained celebration wrapper for Easy, Medium, and Hard reading result pages.
- */
-export function ReadingCelebration({ isFresh, level, score }) {
+export function ReadingCelebration({ isFresh, level, score, criteria = [] }) {
   const [isOpen, setIsOpen] = useState(Boolean(isFresh));
   const [readiness, setReadiness] = useState(null);
 
@@ -298,6 +276,6 @@ export function ReadingCelebration({ isFresh, level, score }) {
   }, [isFresh]);
 
   if (!isFresh || !isOpen) return null;
-  const props = buildReadingCelebrationProps({ level, score, readiness });
+  const props = buildReadingModalProps({ level, score, criteria, readiness });
   return <CelebrationModal isOpen={isOpen} onClose={() => setIsOpen(false)} {...props} />;
 }

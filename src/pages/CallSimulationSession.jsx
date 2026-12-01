@@ -7,6 +7,7 @@ import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { VerticalBarChart } from "../components/PerformanceCharts";
 import CelebrationModal from "../components/CelebrationModal";
+import { diagnoseWeakestPillar } from "../utils/remediationHelper";
 import { getActiveCallSimulationCriteria } from "../utils/assessmentScoring";
 
 const CallSimulationSession = () => {
@@ -1423,40 +1424,60 @@ const CallSimulationSession = () => {
           </div>
         )}
       </div>
-      {evaluation && (
-        <CelebrationModal
-          isOpen={showCelebration && callState === "ENDED" && !submitting}
-          onClose={() => setShowCelebration(false)}
-          title={
-            (evaluation.overall_score ?? 0) >= 75
-              ? "Congratulations! Call QA Passed!"
-              : "Call Simulation Completed!"
-          }
-          subtitle={
-            (evaluation.overall_score ?? 0) >= 75
-              ? `Awesome call handling on "${scenario.title}" with an Overall QA Score of ${Math.round(evaluation.overall_score ?? 0)}% — meeting BPO hiring benchmarks!`
-              : `You completed "${scenario.title}" with ${Math.round(evaluation.overall_score ?? 0)}%. Review your QA breakdown and tips to boost your next score!`
-          }
-          score={evaluation.overall_score ?? 0}
-          passed={(evaluation.overall_score ?? 0) >= 75}
-          badge={
-            (evaluation.overall_score ?? 0) >= 75
-              ? {
-                  icon: "📞",
-                  name: "QA Specialist",
-                  description: "Passed live BPO Call Simulation (≥ 75% QA score).",
-                }
-              : null
-          }
-          primaryAction={{
-            label:
-              (evaluation.overall_score ?? 0) >= 75
-                ? "Check Certification Eligibility →"
-                : "Try Another Scenario →",
-            to: (evaluation.overall_score ?? 0) >= 75 ? "/apply-certification" : "/call-simulation",
-          }}
-        />
-      )}
+      {evaluation && (() => {
+        const callScore = Number(evaluation.overall_score ?? 0);
+        const passed = callScore >= 75;
+        const gap = Math.max(1, Math.ceil(75 - callScore));
+        const remediation = !passed
+          ? diagnoseWeakestPillar({
+              score: callScore,
+              criteria: [
+                { name: "Interaction", value: evaluation.interaction_score ?? evaluation.empathy_score ?? 0 },
+                { name: "Fluency", value: evaluation.fluency_score ?? evaluation.clarity_score ?? 0 },
+                { name: "Accuracy", value: evaluation.accuracy_score ?? evaluation.resolution_score ?? 0 },
+              ],
+            })
+          : null;
+        return (
+          <CelebrationModal
+            isOpen={showCelebration && callState === "ENDED" && !submitting}
+            onClose={() => setShowCelebration(false)}
+            title={
+              passed
+                ? "Congratulations! Call QA Passed!"
+                : "Coaching Focus: Boost Your Call QA"
+            }
+            subtitle={
+              passed
+                ? `Awesome call handling on "${scenario.title}" with an Overall QA Score of ${Math.round(callScore)}% — meeting BPO hiring benchmarks!`
+                : `You scored ${Math.round(callScore)}% on "${scenario.title}" — ${gap} point${gap === 1 ? "" : "s"} below the 75% QA passing benchmark.`
+            }
+            score={callScore}
+            targetScore={!passed ? 75 : null}
+            passed={passed}
+            remediation={remediation}
+            badge={
+              passed
+                ? {
+                    icon: "📞",
+                    name: "QA Specialist",
+                    description: "Passed live BPO Call Simulation (≥ 75% QA score).",
+                  }
+                : null
+            }
+            primaryAction={
+              passed
+                ? { label: "Check Certification Eligibility →", to: "/apply-certification" }
+                : remediation?.action || { label: "Try Another Scenario →", to: "/call-simulation" }
+            }
+            retryAction={
+              !passed
+                ? { label: "Choose Another Call Scenario", to: "/call-simulation" }
+                : null
+            }
+          />
+        );
+      })()}
     </div>
   );
 };

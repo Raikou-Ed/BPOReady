@@ -5,6 +5,7 @@ import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { VerticalBarChart } from "../components/PerformanceCharts";
 import CelebrationModal from "../components/CelebrationModal";
+import { diagnoseWeakestPillar } from "../utils/remediationHelper";
 import { getActiveMockInterviewCriteria } from "../utils/assessmentScoring";
 
 const MockInterviewFeedback = () => {
@@ -284,6 +285,20 @@ const MockInterviewFeedback = () => {
       {(() => {
         const isInitial = interviewType.toLowerCase().includes("initial");
         const passed = overallScore >= 75;
+        const targetScore = 75;
+        const gap = Math.max(1, Math.ceil(targetScore - overallScore));
+        const remediation = !passed
+          ? diagnoseWeakestPillar({
+              score: overallScore,
+              criteria: [
+                { name: "Accuracy", value: accuracy },
+                { name: "Fluency", value: fluency },
+                { name: "Range", value: range },
+                { name: "Interaction", value: interaction },
+                { name: "Coherence", value: coherence },
+              ],
+            })
+          : null;
         return (
           <CelebrationModal
             isOpen={showCelebration}
@@ -293,17 +308,27 @@ const MockInterviewFeedback = () => {
                 ? isInitial
                   ? "Congratulations! Final Interview Unlocked!"
                   : "Congratulations! Final Interview Passed!"
-                : "Mock Interview Completed!"
+                : remediation?.isZeroScore
+                  ? "Check Your Microphone"
+                  : isInitial
+                    ? "Almost There! Final Interview Still Locked"
+                    : "Coaching Focus Needed"
             }
             subtitle={
               passed
                 ? isInitial
                   ? `Awesome job scoring ${Math.round(overallScore)}/100 in Initial HR Screening! You have unlocked the Final Behavioral Interview.`
                   : `Impressive ${Math.round(overallScore)}/100 on the Final Interview! You're ready for live Call Simulations.`
-                : `You finished the ${interviewType} with ${Math.round(overallScore)}/100. Review your coaching tips below and aim for 75%+!`
+                : remediation?.isZeroScore
+                  ? "No audible interview speech was detected on this attempt."
+                  : isInitial
+                    ? `You scored ${Math.round(overallScore)}/100 — just ${gap} point${gap === 1 ? "" : "s"} away from 75% to unlock the Final Interview.`
+                    : `You scored ${Math.round(overallScore)}/100 — ${gap} point${gap === 1 ? "" : "s"} below the 75% passing benchmark.`
             }
             score={overallScore}
+            targetScore={!passed ? targetScore : null}
             passed={passed}
+            remediation={remediation}
             badge={
               passed
                 ? isInitial
@@ -321,7 +346,18 @@ const MockInterviewFeedback = () => {
                 ? isInitial
                   ? { label: "Start Final Interview Now →", to: "/FinalInterviewRecording" }
                   : { label: "Advance to Call Simulation →", to: "/call-simulation" }
-                : { label: "Try Recommended Exercises →", to: "/communication-exercises" }
+                : remediation?.action || {
+                    label: isInitial ? "Retake Initial Interview →" : "Retake Final Interview →",
+                    to: isInitial ? "/InitialInterviewRecording" : "/FinalInterviewRecording",
+                  }
+            }
+            retryAction={
+              !passed
+                ? {
+                    label: isInitial ? "Retake Initial Interview" : "Retake Final Interview",
+                    to: isInitial ? "/InitialInterviewRecording" : "/FinalInterviewRecording",
+                  }
+                : null
             }
           />
         );
