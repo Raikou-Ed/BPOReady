@@ -103,8 +103,8 @@ const MockInterview = () => {
                         {readiness.readingCompleted ? "✅" : "○"}
                       </span>
                       <span className={readiness.readingCompleted ? "text-gray-800 font-medium" : "text-gray-600"}>
-                        At least 1–3 Paragraph Reading / Exercise sessions (or score ≥ 75% / Medium level)
-                        {readiness.readingDrillCount > 0 ? ` — ${readiness.readingDrillCount} done, best ${Math.round(readiness.bestReadingScore)}%` : ""}
+                        At least {readiness.requiredReadingDrills || 5} Paragraph Reading / Exercise sessions completed — {readiness.readingDrillCount}/{readiness.requiredReadingDrills || 5} done
+                        {readiness.bestReadingScore > 0 ? `, best ${Math.round(readiness.bestReadingScore)}%` : ""}
                       </span>
                     </div>
                     {!readiness.readingCompleted && (

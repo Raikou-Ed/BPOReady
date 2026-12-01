@@ -78,7 +78,7 @@ const Dashboard = () => {
       title: "Reading & Drills",
       subtitle: readiness.readingCompleted
         ? `Best: ${Math.round(readiness.bestReadingScore)}% (${readiness.readingDrillCount} done)`
-        : "Reach ≥ 75% / Medium level",
+        : `${readiness.readingDrillCount}/${readiness.requiredReadingDrills || 5} sessions · Target ≥ 75%`,
       done: readiness.readingCompleted,
       isCurrent: readiness.recommended.stepNumber === 2,
       path: "/ParagraphReading",

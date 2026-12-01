@@ -123,10 +123,9 @@ export function computeTrainingReadiness({
   );
   const readingBenchmarkMet =
     bestReadingScore >= 75 || placedLevel === "medium" || placedLevel === "hard";
-  // Ready for Initial Interview once Pre-Assessment is done AND user practiced reading/drills
-  // (either reached >=75% / Medium+ level OR completed at least 3 reading/drill sessions).
-  const readingCompleted =
-    readingDrillCount >= 1 && (readingBenchmarkMet || readingDrillCount >= 3);
+  const requiredReadingDrills = 5;
+  // Ready for Initial Interview once Pre-Assessment is done AND at least 5 reading/drill sessions are completed.
+  const readingCompleted = readingDrillCount >= requiredReadingDrills;
 
   const bestInitialScore = initialInterviews.reduce(
     (m, a) => Math.max(m, extractActivityScore(a)),
@@ -167,12 +166,12 @@ export function computeTrainingReadiness({
     };
   } else if (!readingCompleted) {
     const scoreHint =
-      bestReadingScore > 0 ? ` (current best: ${Math.round(bestReadingScore)}%)` : "";
+      bestReadingScore > 0 ? `, best: ${Math.round(bestReadingScore)}%` : "";
     recommended = {
       key: "reading_drills",
       stepNumber: 2,
       title: "Build Fluency in Paragraph Reading & Drills",
-      message: `Practice Paragraph Reading or Communication Exercises${scoreHint} and reach ≥ 75% (or complete 3 drills) before starting your Mock Interviews.`,
+      message: `Complete at least ${requiredReadingDrills} Paragraph Reading or Exercise sessions (${readingDrillCount}/${requiredReadingDrills} done${scoreHint}) before starting your Mock Interviews.`,
       ctaLabel: "Go to Paragraph Reading →",
       ctaPath: "/ParagraphReading",
     };
@@ -239,6 +238,7 @@ export function computeTrainingReadiness({
     preAssessmentScore,
     placedLevel,
     readingDrillCount,
+    requiredReadingDrills,
     bestReadingScore,
     readingBenchmarkMet,
     readingCompleted,
