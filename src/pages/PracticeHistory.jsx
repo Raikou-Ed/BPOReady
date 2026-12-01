@@ -11,7 +11,7 @@ const PracticeHistory = () => {
   const [filterType, setFilterType] = useState("all");
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const PAGE_SIZE = 2;
+  const PAGE_SIZE = 10;
 
   // Scorecard Modal State
   const [selectedActivity, setSelectedActivity] = useState(null);
@@ -191,12 +191,9 @@ const PracticeHistory = () => {
     return true;
   });
 
-  // Pagination — only applied on "All Activities" tab
-  const isAllTab = filterType === "all";
-  const totalPages = isAllTab ? Math.ceil(filtered.length / PAGE_SIZE) : 1;
-  const displayedRows = isAllTab
-    ? filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-    : filtered;
+  // Pagination — applied across all tabs (10 sessions per page)
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  const displayedRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   // Helper to extract score number
   const getScoreNum = (resultStr) => {
@@ -254,8 +251,8 @@ const PracticeHistory = () => {
                 key={tab.key}
                 onClick={() => { setFilterType(tab.key); setCurrentPage(1); }}
                 className={`px-4 py-2 text-xs font-semibold rounded-xl transition cursor-pointer ${filterType === tab.key
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
                   }`}
               >
                 {tab.label}
@@ -335,8 +332,8 @@ const PracticeHistory = () => {
             </table>
           </div>
 
-          {/* Pagination Controls — All Activities only */}
-          {isAllTab && totalPages > 1 && (
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
             <div className="flex items-center justify-between pt-2">
               <span className="text-xs text-gray-500">
                 Page {currentPage} of {totalPages} &nbsp;·&nbsp; Showing {((currentPage - 1) * PAGE_SIZE) + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length} sessions
@@ -363,10 +360,10 @@ const PracticeHistory = () => {
                     p === '...'
                       ? <span key={`ellipsis-${i}`} className="px-2 text-gray-400 text-xs">…</span>
                       : <button
-                          key={p}
-                          onClick={() => setCurrentPage(p)}
-                          className={`px-3 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${currentPage === p ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'}`}
-                        >{p}</button>
+                        key={p}
+                        onClick={() => setCurrentPage(p)}
+                        className={`px-3 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${currentPage === p ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'}`}
+                      >{p}</button>
                   )}
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
