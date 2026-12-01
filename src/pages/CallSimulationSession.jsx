@@ -5,6 +5,7 @@ import { addUserActivity, getCurrentUser } from "../utils/userData";
 import { CALL_SCENARIOS } from "../data/callScenariosData";
 import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
+import { VerticalBarChart } from "../components/PerformanceCharts";
 import { getActiveCallSimulationCriteria } from "../utils/assessmentScoring";
 
 const CallSimulationSession = () => {
@@ -1261,6 +1262,49 @@ const CallSimulationSession = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Vertical Bar Chart for Call Simulation Pillars */}
+                <VerticalBarChart
+                  title="Call Quality Breakdown Chart"
+                  subtitle="Interaction, fluency, accuracy & comprehension quiz compared against 75% QA benchmark"
+                  passingThreshold={75}
+                  thresholdLabel="QA Benchmark"
+                  height={160}
+                  data={[
+                    {
+                      label: "Interaction",
+                      value: evaluation ? (evaluation.interaction_score ?? evaluation.empathy_score ?? 0) : 0,
+                      subLabel: `Weight: ${activeCallCrit.find((c) => c.name.toLowerCase().includes("interaction"))?.weight ?? 40}%`,
+                      barColor: "bg-purple-500",
+                      textColor: "text-purple-700",
+                    },
+                    {
+                      label: "Fluency",
+                      value: evaluation ? (evaluation.fluency_score ?? evaluation.clarity_score ?? 0) : 0,
+                      subLabel: `Weight: ${activeCallCrit.find((c) => c.name.toLowerCase().includes("fluency"))?.weight ?? 30}%`,
+                      barColor: "bg-blue-500",
+                      textColor: "text-blue-700",
+                    },
+                    {
+                      label: "Accuracy",
+                      value: evaluation ? (evaluation.accuracy_score ?? evaluation.resolution_score ?? 0) : 0,
+                      subLabel: `Weight: ${activeCallCrit.find((c) => c.name.toLowerCase().includes("accuracy"))?.weight ?? 30}%`,
+                      barColor: "bg-teal-500",
+                      textColor: "text-teal-700",
+                    },
+                    ...(evaluation?.quiz_score != null
+                      ? [
+                          {
+                            label: "Quiz",
+                            value: evaluation.quiz_score,
+                            subLabel: "Comprehension",
+                            barColor: "bg-amber-400",
+                            textColor: "text-amber-700",
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
 
                 {/* Cards Side-by-Side: Coaching Summary (Soft Blue) & Targeted Improvement Tips (High-Color CTA) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">

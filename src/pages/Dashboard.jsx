@@ -4,7 +4,8 @@ import { getUserActivity, getCurrentUser } from "../utils/userData";
 import { getApplicantHistory } from "../api/adminApi";
 import { getAssignedLevel, formatScore, saveAssessmentResult } from "../utils/assessmentScoring";
 import { getUserPreAssessment, savePreAssessmentResult } from "../api/preAssessmentApi";
-import { computeTrainingReadiness, mergeActivities } from "../utils/trainingReadiness";
+import { computeTrainingReadiness, extractActivityScore, mergeActivities } from "../utils/trainingReadiness";
+import { VerticalBarChart } from "../components/PerformanceCharts";
 import ApplicantSidebar from "../components/ApplicantSidebar";
 
 const Dashboard = () => {
@@ -426,7 +427,7 @@ const Dashboard = () => {
                     : "Complete a mock interview or reading passage to generate your performance diagnostics."}
                 </p>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 mb-4">
                   <div className="bg-blue-50 p-3 rounded-xl text-center">
                     <p className="text-[10px] uppercase font-bold text-blue-600">Total Drills</p>
                     <p className="text-2xl font-extrabold text-blue-800 mt-1">{activities.length}</p>
@@ -436,6 +437,32 @@ const Dashboard = () => {
                     <p className="text-xs font-bold text-green-800 mt-2">Speech AI Active</p>
                   </div>
                 </div>
+
+                <VerticalBarChart
+                  title="Recent 7-Session Score Trend"
+                  passingThreshold={75}
+                  thresholdLabel="75% Target"
+                  height={115}
+                  emptyMessage="Complete a scored drill to display your recent bar chart."
+                  data={activities
+                    .map((a) => ({
+                      score: extractActivityScore(a),
+                      activity: a.activity || "Session",
+                      date: a.date,
+                    }))
+                    .filter((item) => item.score > 0)
+                    .slice(0, 7)
+                    .reverse()
+                    .map((item, idx) => ({
+                      label: item.date
+                        ? new Date(item.date).toLocaleDateString("en-US", { month: "numeric", day: "numeric" })
+                        : `#${idx + 1}`,
+                      value: item.score,
+                      subLabel: item.activity.split(" ")[0],
+                      barColor: item.score >= 75 ? "bg-emerald-500" : "bg-blue-500",
+                      textColor: item.score >= 75 ? "text-emerald-700" : "text-blue-700",
+                    }))}
+                />
               </div>
 
               <Link

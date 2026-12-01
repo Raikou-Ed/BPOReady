@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { getUserActivity, getCurrentUser } from "../utils/userData";
 import { getApplicantSummary, getApplicantHistory } from "../api/adminApi";
 import { getActiveCertificationPrerequisites } from "../utils/assessmentScoring";
+import { extractActivityScore } from "../utils/trainingReadiness";
+import { ScoreTrendChart, VerticalBarChart } from "../components/PerformanceCharts";
 import ApplicantSidebar from "../components/ApplicantSidebar";
 
 const PerformanceSummary = () => {
@@ -228,6 +230,54 @@ const PerformanceSummary = () => {
   const totalR = summary?.category_counts?.paragraph_readings || 0;
   const totalM = summary?.category_counts?.mock_interviews || 0;
   const totalC = summary?.category_counts?.call_simulations || 0;
+  const totalE = summary?.category_counts?.exercises || 0;
+
+  // Build chronological trend points (oldest -> newest, up to last 12 scored sessions)
+  const trendPoints = activities
+    .map((a) => ({
+      score: extractActivityScore(a),
+      date: a.date,
+      activity: a.activity || "Session",
+    }))
+    .filter((p) => p.score > 0)
+    .slice(0, 12)
+    .reverse()
+    .map((p, idx) => ({
+      label: p.date
+        ? new Date(p.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+        : `#${idx + 1}`,
+      score: p.score,
+      meta: p.activity,
+    }));
+
+  // Compute average score per module for the Module Comparison Chart
+  const moduleStats = {
+    call: { sum: 0, count: 0 },
+    mock: { sum: 0, count: 0 },
+    reading: { sum: 0, count: 0 },
+    exercise: { sum: 0, count: 0 },
+  };
+  activities.forEach((a) => {
+    const s = extractActivityScore(a);
+    if (s <= 0) return;
+    const actLower = (a.activity || "").toLowerCase();
+    const typeLower = (a.type || "").toLowerCase();
+    if (actLower.includes("call") || typeLower.includes("call") || typeLower.includes("simulation")) {
+      moduleStats.call.sum += s;
+      moduleStats.call.count++;
+    } else if (actLower.includes("interview") || typeLower.includes("interview")) {
+      moduleStats.mock.sum += s;
+      moduleStats.mock.count++;
+    } else if (actLower.includes("paragraph") || typeLower.includes("reading") || actLower.includes("pre-assessment")) {
+      moduleStats.reading.sum += s;
+      moduleStats.reading.count++;
+    } else if (actLower.includes("exercise") || typeLower.includes("drill") || typeLower.includes("exercise")) {
+      moduleStats.exercise.sum += s;
+      moduleStats.exercise.count++;
+    }
+  });
+
+  const avgOf = (stat) => (stat.count > 0 ? Math.round(stat.sum / stat.count) : 0);
 
   return (
     <div className="flex min-h-screen bg-gray-50 font-poppins text-gray-800">
@@ -347,7 +397,58 @@ const PerformanceSummary = () => {
             </div>
           </div>
 
-          {/* 2. Practice Distribution Across BPO Modules */}
+          {/* 2. Score Analytics Charts (Progression Trend + Module Average Comparison) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
+              <ScoreTrendChart
+                title="Score Progression Trend"
+                subtitle="Latest 12 scored sessions (oldest → newest)"
+                points={trendPoints}
+                passingThreshold={prereqs.min_performance_avg || 75}
+              />
+            </div>
+            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
+              <VerticalBarChart
+                title="Average Score by Module"
+                subtitle="Module averages benchmarked against BPO standard"
+                passingThreshold={prereqs.min_performance_avg || 75}
+                thresholdLabel="Target Avg"
+                height={176}
+                data={[
+                  {
+                    label: "Call Sim",
+                    value: avgOf(moduleStats.call),
+                    subLabel: `${totalC} sessions`,
+                    barColor: "bg-blue-500",
+                    textColor: "text-blue-700",
+                  },
+                  {
+                    label: "Interview",
+                    value: avgOf(moduleStats.mock),
+                    subLabel: `${totalM} sessions`,
+                    barColor: "bg-purple-500",
+                    textColor: "text-purple-700",
+                  },
+                  {
+                    label: "Reading",
+                    value: avgOf(moduleStats.reading),
+                    subLabel: `${totalR} sessions`,
+                    barColor: "bg-emerald-500",
+                    textColor: "text-emerald-700",
+                  },
+                  {
+                    label: "Exercises",
+                    value: avgOf(moduleStats.exercise),
+                    subLabel: `${totalE} sessions`,
+                    barColor: "bg-amber-500",
+                    textColor: "text-amber-700",
+                  },
+                ]}
+              />
+            </div>
+          </div>
+
+          {/* 2b. Practice Distribution Across BPO Modules */}
           <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold text-gray-900">Module Practice Distribution</h3>
@@ -401,6 +502,44 @@ const PerformanceSummary = () => {
                 </span>
               )}
             </div>
+
+            <VerticalBarChart
+              title="Competency Pillar Comparison"
+              subtitle="Acoustic clarity, cadence, filler control & empathy against CEFR B2 hiring standard"
+              passingThreshold={prereqs.min_performance_avg || 75}
+              thresholdLabel="CEFR B2 Std"
+              height={165}
+              data={[
+                {
+                  label: "Clarity",
+                  value: summary?.hasData ? summary.clarity_score : 0,
+                  subLabel: "Articulation",
+                  barColor: "bg-purple-500",
+                  textColor: "text-purple-700",
+                },
+                {
+                  label: "Cadence",
+                  value: summary?.hasData ? (summary.cadence_score || summary.average_score) : 0,
+                  subLabel: "Flow & Timing",
+                  barColor: "bg-emerald-500",
+                  textColor: "text-emerald-700",
+                },
+                {
+                  label: "Filler Control",
+                  value: summary?.hasData ? summary.filler_control : 0,
+                  subLabel: "Smoothness",
+                  barColor: "bg-amber-500",
+                  textColor: "text-amber-700",
+                },
+                {
+                  label: "Empathy",
+                  value: summary?.hasData ? summary.empathy_score : 0,
+                  subLabel: "Tone & QA",
+                  barColor: "bg-blue-500",
+                  textColor: "text-blue-700",
+                },
+              ]}
+            />
 
             <div className="space-y-4">
               <div>

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import ApplicantSidebar from "../components/ApplicantSidebar";
 import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
+import { VerticalBarChart } from "../components/PerformanceCharts";
 import { getActiveMockInterviewCriteria } from "../utils/assessmentScoring";
 
 const MockInterviewFeedback = () => {
@@ -122,6 +123,7 @@ const MockInterviewFeedback = () => {
             };
 
             return (
+              <div className="space-y-4">
               <div
                 className={`grid gap-3 ${
                   activeInterviewCriteria.length === 5
@@ -157,6 +159,24 @@ const MockInterviewFeedback = () => {
                     </div>
                   );
                 })}
+              </div>
+
+              <VerticalBarChart
+                title="Interview Criteria Breakdown Chart"
+                subtitle="Spoken interview pillars vs 75% BPO passing benchmark"
+                passingThreshold={75}
+                thresholdLabel="Passing Std"
+                height={165}
+                data={activeInterviewCriteria.map((c) => {
+                  const key = (c.name || "").toLowerCase().replace(/[^a-z]/g, "");
+                  const item = metricMap[key] || { score: Math.round(overallScore) };
+                  return {
+                    label: c.name,
+                    value: Math.round(item.score),
+                    subLabel: `Weight: ${c.weight}%`,
+                  };
+                })}
+              />
               </div>
             );
           })()}

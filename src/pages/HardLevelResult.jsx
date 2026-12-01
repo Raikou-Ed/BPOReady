@@ -5,6 +5,7 @@ import { getUserData } from "../utils/userData";
 import ApplicantSidebar from "../components/ApplicantSidebar";
 import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
+import { ReadingCriteriaChart } from "../components/PerformanceCharts";
 
 const HardLevelResult = () => {
   const location = useLocation();
@@ -136,6 +137,16 @@ const HardLevelResult = () => {
                       </div>
                     );
                   })}
+                </div>
+
+                <div className="mb-8">
+                  <ReadingCriteriaChart
+                    criteria={result.criteria || []}
+                    compositeScore={numScore}
+                    accWeight={accWeight}
+                    fluWeight={fluWeight}
+                    passingThreshold={76}
+                  />
                 </div>
 
                 {/* Speech Evaluation Feedback */}

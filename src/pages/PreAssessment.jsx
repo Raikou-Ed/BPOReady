@@ -16,6 +16,7 @@ import {
 import { submitPreAssessmentAudio, getUserPreAssessment, savePreAssessmentResult } from '../api/preAssessmentApi';
 import { addUserActivity, getCurrentUser } from '../utils/userData';
 import PillarFormulaTooltip from '../components/PillarFormulaTooltip';
+import { ReadingCriteriaChart } from '../components/PerformanceCharts';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 const levelLabels = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -408,6 +409,7 @@ export default function PreAssessment() {
 
                 {/* Rubric Factor Breakdown */}
                 {Array.isArray(result.criteria) && result.criteria.length > 0 && (
+                  <>
                   <div className="mt-5 rounded-xl border border-emerald-200 bg-white shadow-sm relative">
                     <div className="grid grid-cols-4 border-b border-gray-200 bg-gray-50 rounded-t-xl px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-600">
                       <span>Evaluation Factor</span>
@@ -446,6 +448,17 @@ export default function PreAssessment() {
                       );
                     })}
                   </div>
+
+                  <div className="mt-5">
+                    <ReadingCriteriaChart
+                      criteria={result.criteria}
+                      compositeScore={result.score}
+                      accWeight={accuracyWeight}
+                      fluWeight={fluencyWeight}
+                      passingThreshold={76}
+                    />
+                  </div>
+                  </>
                 )}
 
                 {/* Locked Placement Banner */}
