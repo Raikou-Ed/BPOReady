@@ -6,6 +6,7 @@ import ApplicantSidebar from "../components/ApplicantSidebar";
 import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { ReadingCriteriaChart } from "../components/PerformanceCharts";
+import { ReadingCelebration } from "../components/CelebrationModal";
 
 const EasyLevelResult = () => {
   const location = useLocation();
@@ -276,6 +277,11 @@ const EasyLevelResult = () => {
           </div>
         </div>
       </div>
+      <ReadingCelebration
+        isFresh={Boolean(location.state?.result)}
+        level="easy"
+        score={numScore}
+      />
     </div>
   );
 };

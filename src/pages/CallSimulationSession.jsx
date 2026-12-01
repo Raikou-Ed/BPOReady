@@ -6,6 +6,7 @@ import { CALL_SCENARIOS } from "../data/callScenariosData";
 import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { VerticalBarChart } from "../components/PerformanceCharts";
+import CelebrationModal from "../components/CelebrationModal";
 import { getActiveCallSimulationCriteria } from "../utils/assessmentScoring";
 
 const CallSimulationSession = () => {
@@ -35,6 +36,7 @@ const CallSimulationSession = () => {
   const [liveAgentTranscript, setLiveAgentTranscript] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [evaluation, setEvaluation] = useState(null);
+  const [showCelebration, setShowCelebration] = useState(false);
 
   // Audio player & Speech Recognition refs
   const audioPlayerRef = useRef(new Audio());
@@ -738,6 +740,7 @@ const CallSimulationSession = () => {
       });
     } finally {
       setSubmitting(false);
+      setShowCelebration(true);
     }
   };
 
@@ -1420,6 +1423,40 @@ const CallSimulationSession = () => {
           </div>
         )}
       </div>
+      {evaluation && (
+        <CelebrationModal
+          isOpen={showCelebration && callState === "ENDED" && !submitting}
+          onClose={() => setShowCelebration(false)}
+          title={
+            (evaluation.overall_score ?? 0) >= 75
+              ? "Congratulations! Call QA Passed!"
+              : "Call Simulation Completed!"
+          }
+          subtitle={
+            (evaluation.overall_score ?? 0) >= 75
+              ? `Awesome call handling on "${scenario.title}" with an Overall QA Score of ${Math.round(evaluation.overall_score ?? 0)}% — meeting BPO hiring benchmarks!`
+              : `You completed "${scenario.title}" with ${Math.round(evaluation.overall_score ?? 0)}%. Review your QA breakdown and tips to boost your next score!`
+          }
+          score={evaluation.overall_score ?? 0}
+          passed={(evaluation.overall_score ?? 0) >= 75}
+          badge={
+            (evaluation.overall_score ?? 0) >= 75
+              ? {
+                  icon: "📞",
+                  name: "QA Specialist",
+                  description: "Passed live BPO Call Simulation (≥ 75% QA score).",
+                }
+              : null
+          }
+          primaryAction={{
+            label:
+              (evaluation.overall_score ?? 0) >= 75
+                ? "Check Certification Eligibility →"
+                : "Try Another Scenario →",
+            to: (evaluation.overall_score ?? 0) >= 75 ? "/apply-certification" : "/call-simulation",
+          }}
+        />
+      )}
     </div>
   );
 };

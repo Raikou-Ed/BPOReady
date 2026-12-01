@@ -6,6 +6,7 @@ import ApplicantSidebar from "../components/ApplicantSidebar";
 import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { ReadingCriteriaChart } from "../components/PerformanceCharts";
+import { ReadingCelebration } from "../components/CelebrationModal";
 
 const MediumLevelResult = () => {
   const location = useLocation();
@@ -278,6 +279,11 @@ const MediumLevelResult = () => {
           </div>
         </div>
       </div>
+      <ReadingCelebration
+        isFresh={Boolean(location.state?.result)}
+        level="medium"
+        score={numScore}
+      />
     </div>
   );
 };

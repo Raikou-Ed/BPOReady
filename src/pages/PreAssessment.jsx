@@ -17,6 +17,7 @@ import { submitPreAssessmentAudio, getUserPreAssessment, savePreAssessmentResult
 import { addUserActivity, getCurrentUser } from '../utils/userData';
 import PillarFormulaTooltip from '../components/PillarFormulaTooltip';
 import { ReadingCriteriaChart } from '../components/PerformanceCharts';
+import CelebrationModal from '../components/CelebrationModal';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 const levelLabels = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -48,6 +49,7 @@ export default function PreAssessment() {
   const [isRetaking, setIsRetaking] = useState(false);
   const [recording, setRecording] = useState(null);
   const [error, setError] = useState('');
+  const [showCelebration, setShowCelebration] = useState(false);
 
   const [activePassage, setActivePassage] = useState(() => {
     try {
@@ -286,6 +288,7 @@ export default function PreAssessment() {
       setResult(assessmentResult);
       setIsRetaking(false);
       setError('');
+      setShowCelebration(Number(assessmentResult.score) > 0);
     } catch (err) {
       const fallbackScore = calculateAssessmentScore({
         durationSeconds: recording.durationSeconds,
@@ -339,6 +342,7 @@ export default function PreAssessment() {
       setResult(assessmentResult);
       setIsRetaking(false);
       setError('');
+      setShowCelebration(Number(assessmentResult.score) > 0);
     }
   };
 
@@ -586,6 +590,26 @@ export default function PreAssessment() {
           </div>
         )}
       </main>
+      {result && (
+        <CelebrationModal
+          isOpen={showCelebration}
+          onClose={() => setShowCelebration(false)}
+          title="Congratulations! Placement Finalized!"
+          subtitle={`Your baseline speaking assessment is complete. You have been placed in the ${levelLabels[result.placedLevel] || result.placedLevel} Level track!`}
+          score={result.score}
+          passed={Number(result.score) > 0}
+          badge={{
+            icon: "🎤",
+            name: "First Step",
+            description: `Calibrated into ${levelLabels[result.placedLevel] || result.placedLevel} Reading Track.`,
+          }}
+          milestoneText="📈 Next Step: Complete 5 Paragraph Reading / Drill sessions to prepare for Initial Mock Interview."
+          primaryAction={{
+            label: `Start ${levelLabels[result.placedLevel] || result.placedLevel} Reading Practice →`,
+            to: `/${(result.placedLevel || 'easy').toLowerCase()}-level-paragraph-reading`,
+          }}
+        />
+      )}
     </div>
   );
 }

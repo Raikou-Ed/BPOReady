@@ -256,6 +256,57 @@ export function computeTrainingReadiness({
     callSimDone,
     certified,
     recommended,
+    badges: [
+      {
+        id: "first_step",
+        icon: "🎤",
+        name: "First Step",
+        description: "Pre-Assessment completed",
+        earned: preAssessmentDone,
+      },
+      {
+        id: "fluency_builder",
+        icon: "📖",
+        name: "Fluency Builder",
+        description: `${requiredReadingDrills} Reading / Drill sessions done`,
+        earned: readingCompleted,
+      },
+      {
+        id: "level_up",
+        icon: "🚀",
+        name: "Level Up",
+        description: "Medium or Hard track unlocked",
+        earned: placedLevel === "medium" || placedLevel === "hard" || bestReadingScore >= 76,
+      },
+      {
+        id: "hr_ready",
+        icon: "💼",
+        name: "HR Ready",
+        description: "Initial Interview passed (≥ 75%)",
+        earned: initialInterviewPassed,
+      },
+      {
+        id: "escalation_pro",
+        icon: "⚡",
+        name: "Escalation Pro",
+        description: "Final Interview passed (≥ 75%)",
+        earned: finalInterviewPassed,
+      },
+      {
+        id: "qa_specialist",
+        icon: "📞",
+        name: "QA Specialist",
+        description: "Call Simulation passed (≥ 75%)",
+        earned: bestCallSimScore >= 75,
+      },
+      {
+        id: "bpo_certified",
+        icon: "🎓",
+        name: "BPO Certified",
+        description: "Official certification earned",
+        earned: certified,
+      },
+    ],
   };
 }
 

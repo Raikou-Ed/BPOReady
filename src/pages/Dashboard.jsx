@@ -286,6 +286,34 @@ const Dashboard = () => {
                 })}
               </div>
             </div>
+
+            {/* Earned Achievement Badges */}
+            <div className="pt-3 border-t border-gray-100">
+              <div className="flex items-center justify-between mb-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Achievement Badges
+                </h3>
+                <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+                  {readiness.badges.filter((b) => b.earned).length} / {readiness.badges.length} Unlocked
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {readiness.badges.map((badge) => (
+                  <div
+                    key={badge.id}
+                    title={badge.description}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs transition ${
+                      badge.earned
+                        ? "bg-amber-50/90 border-amber-200 text-gray-900 font-bold shadow-2xs"
+                        : "bg-gray-50 border-gray-200 text-gray-400 font-medium opacity-70"
+                    }`}
+                  >
+                    <span className={badge.earned ? "" : "grayscale"}>{badge.icon}</span>
+                    <span>{badge.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Quick Access Modules */}

@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ApplicantSidebar from "../components/ApplicantSidebar";
 import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { VerticalBarChart } from "../components/PerformanceCharts";
+import CelebrationModal from "../components/CelebrationModal";
 import { getActiveMockInterviewCriteria } from "../utils/assessmentScoring";
 
 const MockInterviewFeedback = () => {
@@ -14,6 +15,7 @@ const MockInterviewFeedback = () => {
   const feedback = result.feedback || {};
   const stats = result.stats || {};
   const answers = state.answers || [];
+  const [showCelebration, setShowCelebration] = useState(Boolean(state.result));
 
   const overallScore = Number(result.overall_score ?? feedback.clarity_score ?? 0);
   const fillerCount = Number(feedback.filler_word_count ?? stats.filler_count ?? 0);
@@ -279,6 +281,51 @@ const MockInterviewFeedback = () => {
           </div>
         </div>
       </div>
+      {(() => {
+        const isInitial = interviewType.toLowerCase().includes("initial");
+        const passed = overallScore >= 75;
+        return (
+          <CelebrationModal
+            isOpen={showCelebration}
+            onClose={() => setShowCelebration(false)}
+            title={
+              passed
+                ? isInitial
+                  ? "Congratulations! Final Interview Unlocked!"
+                  : "Congratulations! Final Interview Passed!"
+                : "Mock Interview Completed!"
+            }
+            subtitle={
+              passed
+                ? isInitial
+                  ? `Awesome job scoring ${Math.round(overallScore)}/100 in Initial HR Screening! You have unlocked the Final Behavioral Interview.`
+                  : `Impressive ${Math.round(overallScore)}/100 on the Final Interview! You're ready for live Call Simulations.`
+                : `You finished the ${interviewType} with ${Math.round(overallScore)}/100. Review your coaching tips below and aim for 75%+!`
+            }
+            score={overallScore}
+            passed={passed}
+            badge={
+              passed
+                ? isInitial
+                  ? { icon: "💼", name: "HR Ready", description: "Passed Initial HR Interview (≥ 75%)." }
+                  : { icon: "⚡", name: "Escalation Pro", description: "Passed Final Behavioral Interview (≥ 75%)." }
+                : null
+            }
+            milestoneText={
+              passed && isInitial
+                ? "🔓 Gatekeeping Unlocked: You can now access the Final Interview Simulation!"
+                : null
+            }
+            primaryAction={
+              passed
+                ? isInitial
+                  ? { label: "Start Final Interview Now →", to: "/FinalInterviewRecording" }
+                  : { label: "Advance to Call Simulation →", to: "/call-simulation" }
+                : { label: "Try Recommended Exercises →", to: "/communication-exercises" }
+            }
+          />
+        );
+      })()}
     </div>
   );
 };

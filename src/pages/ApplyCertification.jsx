@@ -13,6 +13,7 @@ import {
 } from "../utils/assessmentScoring";
 import { CALL_SCENARIOS } from "../data/callScenariosData";
 import { getApplicantSummary, getApplicantHistory } from "../api/adminApi";
+import CelebrationModal from "../components/CelebrationModal";
 
 // Exclusive Standardized Certification Reading Passage (General Spoken English)
 const CERTIFICATION_PASSAGE = {
@@ -89,6 +90,7 @@ export default function ApplyCertification() {
 
   // Completed Certificate Object
   const [savedCertificate, setSavedCertificate] = useState(null);
+  const [showCelebration, setShowCelebration] = useState(false);
 
   const userEmail = (currentUser?.email || "").toLowerCase();
   const userName = (currentUser?.name || "").toLowerCase();
@@ -621,6 +623,7 @@ export default function ApplyCertification() {
     }
 
     setCurrentStep("STAGE_4_RESULT");
+    setShowCelebration(true);
   };
 
   // Direct Download Certificate as HD Image
@@ -1572,6 +1575,39 @@ export default function ApplyCertification() {
 
         </div>
       </div>
+      {savedCertificate && (
+        <CelebrationModal
+          isOpen={showCelebration && currentStep === "STAGE_4_RESULT"}
+          onClose={() => setShowCelebration(false)}
+          title={
+            savedCertificate.passed
+              ? "Congratulations! You Are BPO Certified!"
+              : "Certification Exam Complete"
+          }
+          subtitle={
+            savedCertificate.passed
+              ? `You officially passed all 3 certification stages with an accredited composite score of ${savedCertificate.overallScore}% (${savedCertificate.cefrLevel})!`
+              : `You completed the 3-stage exam with ${savedCertificate.overallScore}%. Keep sharpening your weak stage and retake anytime!`
+          }
+          score={savedCertificate.overallScore}
+          passed={Boolean(savedCertificate.passed)}
+          badge={
+            savedCertificate.passed
+              ? {
+                  icon: "🎓",
+                  name: "BPO Certified",
+                  description: "Earned Official Certificate of BPO Voice Readiness!",
+                }
+              : null
+          }
+          primaryAction={
+            savedCertificate.passed
+              ? { label: "📥 Download Certificate Now", onClick: handleDownloadCertificate }
+              : null
+          }
+          secondaryLabel="View 3-Stage Performance Audit"
+        />
+      )}
     </div>
   );
 }
