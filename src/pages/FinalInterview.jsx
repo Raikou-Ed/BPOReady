@@ -1,9 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import ApplicantSidebar from "../components/ApplicantSidebar";
+import FinalInterviewGate from "../components/FinalInterviewGate";
 
 const FinalInterview = () => {
   return (
+    <FinalInterviewGate>
     <div className="flex min-h-screen bg-gray-50 font-poppins">
       <ApplicantSidebar activeItem="Mock Interview" />
 
@@ -42,6 +44,7 @@ const FinalInterview = () => {
         </div>
       </div>
     </div>
+    </FinalInterviewGate>
   );
 };
 

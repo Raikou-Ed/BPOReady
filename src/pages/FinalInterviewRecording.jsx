@@ -5,6 +5,7 @@ import { getMockInterviewQuestions, submitMockInterview } from "../api/adminApi"
 import { addUserActivity, getCurrentUser } from "../utils/userData";
 import { getActiveMockInterviewCriteria } from "../utils/assessmentScoring";
 import ApplicantSidebar from "../components/ApplicantSidebar";
+import FinalInterviewGate from "../components/FinalInterviewGate";
 
 const defaultFinalQuestions = [
   { id: 6, question_text: "Describe a scenario where a customer is shouting and angry. How would you de-escalate the call while staying professional?" },
@@ -261,6 +262,7 @@ const FinalInterviewRecording = () => {
   };
 
   return (
+    <FinalInterviewGate>
     <div className="flex min-h-screen bg-gray-50 font-poppins">
       <ApplicantSidebar activeItem="Mock Interview" />
 
@@ -330,6 +332,7 @@ const FinalInterviewRecording = () => {
         </div>
       </div>
     </div>
+    </FinalInterviewGate>
   );
 };
 

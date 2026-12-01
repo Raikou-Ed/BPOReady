@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getUserActivity, getCurrentUser } from "../utils/userData";
 import { getApplicantHistory } from "../api/adminApi";
-import { getAssignedLevel, formatScore, saveAssessmentResult, clearAssessmentResult } from "../utils/assessmentScoring";
+import { getAssignedLevel, formatScore, saveAssessmentResult } from "../utils/assessmentScoring";
 import { getUserPreAssessment, savePreAssessmentResult } from "../api/preAssessmentApi";
+import { computeTrainingReadiness, mergeActivities } from "../utils/trainingReadiness";
 import ApplicantSidebar from "../components/ApplicantSidebar";
 
 const Dashboard = () => {
@@ -46,26 +47,75 @@ const Dashboard = () => {
 
         const remote = await getApplicantHistory(cur.id || 19);
         if (Array.isArray(remote) && remote.length > 0) {
-          // Merge remote with local activities
-          setActivities(remote.map(r => ({
-            id: r.id,
-            activity: r.activity_type || r.activity || "Practice Session",
-            level: r.level || "Standard",
-            result: r.result || (r.score ? `${r.score}/100` : "Completed"),
-            date: r.date || r.created_at || new Date().toISOString()
-          })));
+          setActivities(mergeActivities(local, remote));
           return;
         }
       } catch (err) {
         console.warn("Using local activity cache:", err);
       }
-      setActivities(local);
+      setActivities(mergeActivities(local, []));
     }
 
     loadData();
   }, []);
 
   const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  const readiness = computeTrainingReadiness({ activities, assignedLevel, user });
+
+  const roadmapSteps = [
+    {
+      num: 1,
+      title: "Pre-Assessment",
+      subtitle: readiness.preAssessmentDone
+        ? `Level: ${(readiness.placedLevel || "easy").toUpperCase()}`
+        : "Establish baseline level",
+      done: readiness.preAssessmentDone,
+      isCurrent: readiness.recommended.stepNumber === 1,
+      path: "/PreAssessment",
+    },
+    {
+      num: 2,
+      title: "Reading & Drills",
+      subtitle: readiness.readingCompleted
+        ? `Best: ${Math.round(readiness.bestReadingScore)}% (${readiness.readingDrillCount} done)`
+        : "Reach ≥ 75% / Medium level",
+      done: readiness.readingCompleted,
+      isCurrent: readiness.recommended.stepNumber === 2,
+      path: "/ParagraphReading",
+    },
+    {
+      num: 3,
+      title: "Mock Interviews",
+      subtitle: readiness.mockStepDone
+        ? `Initial ${Math.round(readiness.bestInitialScore)}% · Final ${Math.round(readiness.bestFinalScore)}%`
+        : readiness.initialInterviewPassed
+          ? "Initial ✓ → Final unlocked"
+          : "Initial HR → Final Interview",
+      done: readiness.mockStepDone,
+      isCurrent: readiness.recommended.stepNumber === 3,
+      path: "/MockInterview",
+    },
+    {
+      num: 4,
+      title: "Call Simulation",
+      subtitle: readiness.callSimDone
+        ? `${readiness.callSimCount} call(s) completed`
+        : "Live customer QA roleplay",
+      done: readiness.callSimDone,
+      isCurrent: readiness.recommended.stepNumber === 4,
+      path: "/call-simulation",
+    },
+    {
+      num: 5,
+      title: "Certification",
+      subtitle: readiness.certified
+        ? "Official BPO Certified"
+        : "3-stage accreditation exam",
+      done: readiness.certified,
+      isCurrent: readiness.recommended.stepNumber === 5,
+      path: "/apply-certification",
+    },
+  ];
 
   return (
     <div className="flex min-h-screen bg-gray-50 font-poppins">
@@ -138,6 +188,102 @@ const Dashboard = () => {
                 </svg>
                 <span>Launch Call Simulator</span>
               </Link>
+            </div>
+          </div>
+
+          {/* Training Roadmap & Recommended Next Step Banner */}
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-5">
+            {/* Recommended Next Step Highlight */}
+            <div className="rounded-2xl bg-gradient-to-r from-indigo-50 via-blue-50 to-emerald-50 border border-blue-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-600 text-white">
+                    Recommended Next Step · Step {readiness.recommended.stepNumber} of 5
+                  </span>
+                </div>
+                <h2 className="text-base font-extrabold text-gray-900">
+                  {readiness.recommended.title}
+                </h2>
+                <p className="text-xs text-gray-600 leading-relaxed">
+                  {readiness.recommended.message}
+                </p>
+              </div>
+              <Link
+                to={readiness.recommended.ctaPath}
+                className="shrink-0 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm transition text-center"
+              >
+                {readiness.recommended.ctaLabel}
+              </Link>
+            </div>
+
+            {/* 5-Step Progression Path */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Your BPO Readiness Training Roadmap
+                </h3>
+                <span className="text-[11px] font-semibold text-gray-500">
+                  {[
+                    readiness.preAssessmentDone,
+                    readiness.readingCompleted,
+                    readiness.mockStepDone,
+                    readiness.callSimDone,
+                    readiness.certified,
+                  ].filter(Boolean).length}{" "}
+                  of 5 milestones completed
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {roadmapSteps.map((step) => {
+                  const cardStyle = step.done
+                    ? "bg-emerald-50/70 border-emerald-200 hover:border-emerald-300"
+                    : step.isCurrent
+                      ? "bg-blue-50/80 border-blue-400 ring-2 ring-blue-100"
+                      : "bg-gray-50 border-gray-200 hover:border-gray-300";
+
+                  const badgeStyle = step.done
+                    ? "bg-emerald-600 text-white"
+                    : step.isCurrent
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-200 text-gray-600";
+
+                  return (
+                    <Link
+                      key={step.num}
+                      to={step.path}
+                      className={`p-3.5 rounded-xl border transition flex flex-col justify-between gap-2 ${cardStyle}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className={`w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center ${badgeStyle}`}
+                        >
+                          {step.done ? "✓" : step.num}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                            step.done
+                              ? "bg-emerald-100 text-emerald-800"
+                              : step.isCurrent
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-gray-100 text-gray-500"
+                          }`}
+                        >
+                          {step.done ? "Done" : step.isCurrent ? "Next" : "Step " + step.num}
+                        </span>
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-gray-900">
+                          Step {step.num}: {step.title}
+                        </p>
+                        <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                          {step.subtitle}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
