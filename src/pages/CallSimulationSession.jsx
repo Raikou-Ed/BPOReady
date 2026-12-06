@@ -1448,6 +1448,10 @@ const CallSimulationSession = () => {
       {evaluation && (() => {
         const callScore = Math.round(Number(evaluation.overall_score ?? 0));
         if (callScore < 75) return null;
+        const prev = getPreviousModuleAttempt({
+          matchKeywords: ["call", "simulation"],
+          currentScore: callScore,
+        });
         return (
           <CelebrationModal
             isOpen={showCelebration && callState === "ENDED" && !submitting}
@@ -1455,7 +1459,21 @@ const CallSimulationSession = () => {
             title="Call QA Benchmark Met"
             subtitle={`Strong call handling on "${scenario.title}" with an Overall QA Score of ${callScore}% — meeting BPO hiring standards.`}
             score={callScore}
+            previousScore={prev?.score ?? null}
+            criteria={[
+              { name: "Interaction", value: evaluation.interaction_score ?? evaluation.empathy_score ?? 0 },
+              { name: "Fluency", value: evaluation.fluency_score ?? evaluation.clarity_score ?? 0 },
+              { name: "Accuracy", value: evaluation.accuracy_score ?? evaluation.resolution_score ?? 0 },
+              ...(evaluation.quiz_score != null ? [{ name: "Quiz", value: evaluation.quiz_score }] : []),
+            ]}
+            moduleLabel={`Call Sim: ${scenario.title}`}
             badgeName="QA Specialist"
+            unlockSteps={[
+              { label: "Reading", state: "done" },
+              { label: "Interviews", state: "done" },
+              { label: "Call QA", state: "done" },
+              { label: "Certification", state: "unlocked" },
+            ]}
             primaryAction={{
               label: "Check Certification Eligibility",
               to: "/apply-certification",

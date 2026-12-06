@@ -300,6 +300,10 @@ const EasyLevelResult = () => {
         isFresh={Boolean(location.state?.result)}
         level="easy"
         score={numScore}
+        previousScore={prevAttempt?.score ?? null}
+        criteria={result?.criteria || []}
+        audioBlob={location.state?.audioBlob}
+        sessionKey={result?.completedAt}
       />
     </div>
   );

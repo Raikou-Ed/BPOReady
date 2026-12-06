@@ -606,7 +606,16 @@ export default function PreAssessment() {
           title="Placement Assessment Finalized"
           subtitle={`Your baseline speaking assessment is complete. You have been placed in the ${levelLabels[result.placedLevel] || result.placedLevel} Level reading track.`}
           score={result.score}
+          criteria={result.criteria || []}
+          audioBlob={recording?.blob}
+          moduleLabel="Pre-Assessment"
           badgeName="First Step"
+          unlockSteps={[
+            { label: "Pre-Assessment", state: "done" },
+            { label: `${levelLabels[result.placedLevel] || "Easy"} Reading`, state: "unlocked" },
+            { label: "Mock Interview", state: "pending" },
+            { label: "Certification", state: "pending" },
+          ]}
           milestoneText="Next step: Complete 5 Paragraph Reading / Drill sessions to unlock Initial Mock Interview readiness."
           primaryAction={{
             label: `Start ${levelLabels[result.placedLevel] || result.placedLevel} Reading Practice`,

@@ -295,6 +295,10 @@ const HardLevelResult = () => {
         isFresh={Boolean(location.state?.result)}
         level="hard"
         score={numScore}
+        previousScore={prevAttempt?.score ?? null}
+        criteria={result?.criteria || []}
+        audioBlob={location.state?.audioBlob}
+        sessionKey={result?.completedAt}
       />
     </div>
   );

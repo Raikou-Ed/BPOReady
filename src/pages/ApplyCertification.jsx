@@ -1521,7 +1521,19 @@ export default function ApplyCertification() {
           title="Official BPO Certification Earned"
           subtitle={`You passed all 3 certification stages with an accredited composite score of ${savedCertificate.overallScore}% (${savedCertificate.cefrLevel}).`}
           score={savedCertificate.overallScore}
+          criteria={[
+            { name: "Reading", value: savedCertificate.stage1ReadingScore },
+            { name: "Interview", value: savedCertificate.stage2InterviewScore },
+            { name: "Call QA", value: savedCertificate.stage3CallScore },
+          ]}
+          moduleLabel="Certification Exam"
           badgeName="BPO Certified"
+          unlockSteps={[
+            { label: "Stage 1", state: "done" },
+            { label: "Stage 2", state: "done" },
+            { label: "Stage 3", state: "done" },
+            { label: "Certified", state: "unlocked" },
+          ]}
           primaryAction={{
             label: "Download Certificate Now",
             onClick: handleDownloadCertificate,

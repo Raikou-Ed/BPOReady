@@ -198,16 +198,23 @@ export function buildReadingCelebrationProps({
 
   if (lvl === "easy") {
     const unlockedMedium = numScore >= 76;
+    const scorePhrase = numScore > 76 ? "exceeded" : "achieved";
     return {
       shouldCelebrate: unlockedMedium || justHitReadingMilestone,
       title: unlockedMedium
         ? "Medium Level Unlocked"
         : "Mock Interview Readiness Reached",
       subtitle: unlockedMedium
-        ? `You scored ${numScore}/100 and exceeded the 76% CEFR B2 benchmark. Medium Level reading is now open.`
+        ? `You scored ${numScore}/100 and ${scorePhrase} the 76% CEFR B2 hiring benchmark. Medium Level passages are now unlocked.`
         : `You have completed ${drillCount}/${reqDrills} reading & drill sessions and unlocked Initial Mock Interview readiness.`,
       score: numScore,
       badgeName: unlockedMedium ? "Level Up: Medium Track" : "Fluency Builder (5/5)",
+      unlockSteps: [
+        { label: "Pre-Assessment", state: "done" },
+        { label: "Easy Reading", state: "done" },
+        { label: "Medium Level", state: unlockedMedium ? "unlocked" : "pending" },
+        { label: "Hard Level", state: "pending" },
+      ],
       milestoneText:
         unlockedMedium && justHitReadingMilestone
           ? `Readiness Milestone: ${drillCount}/${reqDrills} drills complete — you are ready for Initial Mock Interview.`
@@ -233,7 +240,7 @@ export function buildReadingCelebrationProps({
       subtitle: unlockedHard
         ? `Exceptional ${numScore}/100 score. You reached CEFR C1 mastery and unlocked Hard Level passages.`
         : passedMedium
-          ? `Great reading control with ${numScore}/100 — meeting the CEFR B2 hiring standard.`
+          ? `Strong reading control with ${numScore}/100 — meeting the CEFR B2 hiring standard.`
           : `You have completed ${drillCount}/${reqDrills} reading & drill sessions and unlocked Initial Mock Interview readiness.`,
       score: numScore,
       badgeName: unlockedHard
@@ -241,6 +248,12 @@ export function buildReadingCelebrationProps({
         : passedMedium
           ? "CEFR B2 Benchmark Met"
           : "Fluency Builder (5/5)",
+      unlockSteps: [
+        { label: "Easy", state: "done" },
+        { label: "Medium", state: "done" },
+        { label: "Hard Level", state: unlockedHard ? "unlocked" : "pending" },
+        { label: "Mock Interview", state: justHitReadingMilestone ? "unlocked" : "pending" },
+      ],
       milestoneText:
         justHitReadingMilestone
           ? `Readiness Milestone: ${drillCount}/${reqDrills} drills complete — ready for Initial Mock Interview.`
@@ -270,6 +283,12 @@ export function buildReadingCelebrationProps({
           : `You have completed ${drillCount}/${reqDrills} reading & drill sessions.`,
     score: numScore,
     badgeName: numScore >= 90 ? "Advanced Voice Pro" : "Fluency Builder",
+    unlockSteps: [
+      { label: "Easy", state: "done" },
+      { label: "Medium", state: "done" },
+      { label: "Hard Level", state: "done" },
+      { label: "Mock Interview", state: "unlocked" },
+    ],
     milestoneText: justHitReadingMilestone
       ? `Readiness Milestone: ${drillCount}/${reqDrills} drills complete — ready for Initial Mock Interview.`
       : null,

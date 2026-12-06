@@ -314,6 +314,10 @@ const MockInterviewFeedback = () => {
         const isInitial = interviewType.toLowerCase().includes("initial");
         const passed = Math.round(overallScore) >= 75;
         if (!passed) return null;
+        const prev = getPreviousModuleAttempt({
+          matchKeywords: isInitial ? ["initial", "interview"] : ["final", "interview"],
+          currentScore: overallScore,
+        });
         return (
           <CelebrationModal
             isOpen={showCelebration}
@@ -325,7 +329,21 @@ const MockInterviewFeedback = () => {
                 : `Impressive ${Math.round(overallScore)}/100 on the Final Interview. You are ready for live Call Simulations.`
             }
             score={overallScore}
+            previousScore={prev?.score ?? null}
+            criteria={[
+              { name: "Accuracy", value: accuracy },
+              { name: "Fluency", value: fluency },
+              { name: "Range", value: range },
+              { name: "Interaction", value: interaction },
+            ]}
+            moduleLabel={interviewType}
             badgeName={isInitial ? "HR Ready" : "Escalation Pro"}
+            unlockSteps={[
+              { label: "5/5 Drills", state: "done" },
+              { label: "Initial HR", state: "done" },
+              { label: "Final Interview", state: isInitial ? "unlocked" : "done" },
+              { label: "Call Sim", state: isInitial ? "pending" : "unlocked" },
+            ]}
             milestoneText={
               isInitial
                 ? "Gatekeeping Unlocked: You can now access the Final Interview Simulation."
