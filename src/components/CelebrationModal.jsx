@@ -1,59 +1,45 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchTrainingReadiness } from "../utils/trainingReadiness";
-import { buildReadingModalProps } from "../utils/remediationHelper";
+import { buildReadingCelebrationProps } from "../utils/remediationHelper";
 
 const CONFETTI_PIECES = [
-  { left: "8%", delay: "0s", duration: "2.6s", color: "bg-blue-500", size: "w-2.5 h-2.5" },
-  { left: "16%", delay: "0.2s", duration: "2.9s", color: "bg-emerald-500", size: "w-2 h-3" },
-  { left: "24%", delay: "0.1s", duration: "2.4s", color: "bg-amber-400", size: "w-2.5 h-2.5" },
-  { left: "32%", delay: "0.35s", duration: "2.7s", color: "bg-purple-500", size: "w-2 h-3" },
-  { left: "42%", delay: "0.15s", duration: "2.5s", color: "bg-pink-500", size: "w-2.5 h-2.5" },
-  { left: "50%", delay: "0.05s", duration: "2.8s", color: "bg-cyan-400", size: "w-2 h-3" },
-  { left: "60%", delay: "0.25s", duration: "2.6s", color: "bg-amber-500", size: "w-2.5 h-2.5" },
-  { left: "68%", delay: "0.12s", duration: "3.0s", color: "bg-emerald-400", size: "w-2 h-3" },
-  { left: "78%", delay: "0.3s", duration: "2.5s", color: "bg-indigo-500", size: "w-2.5 h-2.5" },
-  { left: "86%", delay: "0.18s", duration: "2.7s", color: "bg-rose-500", size: "w-2 h-3" },
-  { left: "92%", delay: "0.08s", duration: "2.4s", color: "bg-yellow-400", size: "w-2.5 h-2.5" },
+  { left: "10%", delay: "0s", duration: "2.4s", color: "bg-blue-500" },
+  { left: "22%", delay: "0.2s", duration: "2.7s", color: "bg-emerald-500" },
+  { left: "36%", delay: "0.1s", duration: "2.3s", color: "bg-amber-400" },
+  { left: "50%", delay: "0.15s", duration: "2.6s", color: "bg-indigo-500" },
+  { left: "64%", delay: "0.05s", duration: "2.5s", color: "bg-emerald-400" },
+  { left: "78%", delay: "0.25s", duration: "2.4s", color: "bg-blue-400" },
+  { left: "90%", delay: "0.12s", duration: "2.7s", color: "bg-amber-500" },
 ];
 
 /**
- * Animated celebratory / coaching post-session popup:
- * - When `passed` is true: shows confetti, unlocked badge, and celebration CTA.
- * - When `passed` is false: shows Gap-to-Goal progress, weakest-pillar diagnosis, and remediation CTA.
+ * Compact, clean SVG Congratulations Modal shown ONLY when a candidate passes a benchmark
+ * or unlocks a new milestone/tier. Fits comfortably inside standard laptop viewports.
  */
 export default function CelebrationModal({
   isOpen,
   onClose,
-  title = "Congratulations!",
-  subtitle = "Great job completing your training session!",
+  title = "Benchmark Achieved",
+  subtitle = "Great performance! You met the passing threshold.",
   score = null,
-  targetScore = null,
-  passed = true,
-  badge = null,
-  remediation = null,
+  badgeName = null,
   milestoneText = null,
   primaryAction = null,
-  retryAction = null,
   secondaryLabel = "View Detailed Scorecard",
 }) {
   const navigate = useNavigate();
 
   if (!isOpen) return null;
 
-  const handleAction = (action) => {
+  const handleAction = () => {
     if (onClose) onClose();
-    if (action?.onClick) {
-      action.onClick();
-    } else if (action?.to) {
-      navigate(action.to);
+    if (primaryAction?.onClick) {
+      primaryAction.onClick();
+    } else if (primaryAction?.to) {
+      navigate(primaryAction.to);
     }
   };
-
-  const numScore = score != null ? Math.round(Number(score)) : 0;
-  const targetVal = targetScore != null ? Math.round(Number(targetScore)) : null;
-  const gapPoints = targetVal != null ? Math.max(0, targetVal - numScore) : 0;
-  const isZero = Boolean(remediation?.isZeroScore || (score != null && numScore <= 0));
 
   return (
     <div
@@ -61,192 +47,106 @@ export default function CelebrationModal({
       onClick={onClose}
     >
       <style>{`
-        @keyframes bpoConfettiFall {
-          0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(380px) rotate(540deg); opacity: 0; }
+        @keyframes bpoConfettiDrop {
+          0% { transform: translateY(-16px) rotate(0deg); opacity: 0.95; }
+          100% { transform: translateY(310px) rotate(360deg); opacity: 0; }
         }
-        @keyframes bpoPopIn {
-          0% { transform: scale(0.88); opacity: 0; }
+        @keyframes bpoModalEnter {
+          0% { transform: scale(0.94); opacity: 0; }
           100% { transform: scale(1); opacity: 1; }
         }
       `}</style>
 
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ animation: "bpoPopIn 0.25s ease-out forwards" }}
-        className="relative overflow-hidden bg-white rounded-3xl shadow-2xl border border-gray-200 max-w-md w-full p-7 sm:p-8 text-center"
+        style={{ animation: "bpoModalEnter 0.2s ease-out forwards" }}
+        className="relative overflow-hidden bg-white rounded-2xl shadow-2xl border border-gray-200 max-w-md w-full max-h-[90vh] overflow-y-auto p-6 text-center"
       >
-        {/* Confetti Layer only when passing */}
-        {passed && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-full overflow-hidden">
-            {CONFETTI_PIECES.map((c, idx) => (
-              <span
-                key={idx}
-                className={`absolute top-0 rounded-sm ${c.color} ${c.size}`}
-                style={{
-                  left: c.left,
-                  animation: `bpoConfettiFall ${c.duration} ease-in ${c.delay} infinite`,
-                }}
-              />
-            ))}
-          </div>
-        )}
+        {/* Subtle confetti particles */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-full overflow-hidden">
+          {CONFETTI_PIECES.map((c, idx) => (
+            <span
+              key={idx}
+              className={`absolute top-0 w-2 h-2.5 rounded-xs ${c.color}`}
+              style={{
+                left: c.left,
+                animation: `bpoConfettiDrop ${c.duration} ease-in ${c.delay} infinite`,
+              }}
+            />
+          ))}
+        </div>
 
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close session summary popup"
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold transition cursor-pointer z-10"
+          aria-label="Close congratulations modal"
+          className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition cursor-pointer z-10"
         >
-          ✕
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
 
-        {/* Hero Icon */}
         <div className="relative z-10 flex flex-col items-center">
-          <div
-            className={`w-20 h-20 rounded-full flex items-center justify-center text-4xl shadow-md mb-4 border-4 ${
-              passed
-                ? "bg-gradient-to-br from-amber-100 to-emerald-100 border-emerald-200"
-                : isZero
-                  ? "bg-gradient-to-br from-rose-100 to-amber-100 border-rose-200"
-                  : "bg-gradient-to-br from-amber-100 to-orange-100 border-amber-200"
-            }`}
-          >
-            {passed ? badge?.icon || "🏆" : isZero ? "🎤" : "🎯"}
+          {/* Clean SVG Check/Trophy Emblem */}
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-3 shadow-2xs">
+            <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
           </div>
 
-          <span
-            className={`inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider mb-2 ${
-              passed
-                ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                : isZero
-                  ? "bg-rose-100 text-rose-800 border border-rose-200"
-                  : "bg-amber-100 text-amber-800 border border-amber-200"
-            }`}
-          >
-            {passed
-              ? "Milestone & Benchmark Met"
-              : isZero
-                ? "Microphone / Audio Check"
-                : "Coaching Focus Needed"}
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200 mb-2">
+            Congratulations
           </span>
 
-          <h2 className="text-2xl font-extrabold text-gray-900">{title}</h2>
+          <h2 className="text-xl font-extrabold text-gray-900">{title}</h2>
 
           {score != null && (
-            <div className="mt-3 inline-flex items-baseline gap-1 px-4 py-1.5 rounded-2xl bg-slate-50 border border-slate-200">
-              <span
-                className={`text-3xl font-black ${
-                  passed ? "text-emerald-600" : isZero ? "text-rose-600" : "text-amber-600"
-                }`}
-              >
-                {numScore}
+            <div className="mt-2.5 inline-flex items-baseline gap-1 px-3.5 py-1 rounded-xl bg-slate-50 border border-slate-200">
+              <span className="text-2xl font-black text-emerald-600">
+                {Math.round(Number(score))}
               </span>
-              <span className="text-xs font-bold text-gray-400">/ 100</span>
+              <span className="text-xs font-semibold text-gray-400">/ 100</span>
             </div>
           )}
 
-          <p className="text-sm text-gray-600 mt-3 leading-relaxed">{subtitle}</p>
+          <p className="text-xs text-gray-600 mt-2.5 leading-relaxed">{subtitle}</p>
 
-          {/* Gap-to-Goal Progress Bar (shown when score is below target) */}
-          {!passed && targetVal != null && !isZero && (
-            <div className="mt-4 w-full rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-bold">
-                <span className="text-gray-600">Progress to Benchmark</span>
-                <span className="text-amber-700">
-                  {numScore}% / {targetVal}% ({gapPoints} pt{gapPoints === 1 ? "" : "s"} needed)
-                </span>
-              </div>
-              <div className="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden relative">
-                <div
-                  className="h-full bg-amber-500 rounded-full transition-all duration-700"
-                  style={{ width: `${Math.min(100, Math.round((numScore / targetVal) * 100))}%` }}
-                />
-              </div>
+          {badgeName && (
+            <div className="mt-3.5 w-full rounded-xl bg-blue-50/70 border border-blue-200 px-3.5 py-2.5 flex items-center justify-between text-left">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                Achievement Unlocked
+              </span>
+              <span className="text-xs font-extrabold text-blue-950">{badgeName}</span>
             </div>
           )}
 
-          {/* Weakest-Pillar Diagnosis Card (when score not enough) */}
-          {!passed && remediation && (
-            <div
-              className={`mt-3 w-full rounded-2xl border p-3.5 flex items-start gap-3 text-left ${
-                isZero
-                  ? "bg-rose-50/80 border-rose-200"
-                  : "bg-amber-50/80 border-amber-200"
-              }`}
-            >
-              <div className="w-9 h-9 rounded-xl bg-white border border-amber-200 flex items-center justify-center text-lg shrink-0 shadow-2xs">
-                {remediation.action?.icon || (isZero ? "🎙️" : "💡")}
-              </div>
-              <div className="min-w-0">
-                <p
-                  className={`text-[10px] font-extrabold uppercase tracking-wider ${
-                    isZero ? "text-rose-700" : "text-amber-800"
-                  }`}
-                >
-                  {remediation.title}
-                </p>
-                <p className="text-xs text-gray-700 mt-0.5 leading-snug">
-                  {remediation.description}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Achievement Badge Chip (when passed) */}
-          {badge && (
-            <div className="mt-4 w-full rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 border border-amber-200 p-3.5 flex items-center gap-3 text-left">
-              <div className="w-10 h-10 rounded-xl bg-white border border-amber-200 flex items-center justify-center text-xl shrink-0 shadow-2xs">
-                {badge.icon}
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
-                  Badge Unlocked
-                </p>
-                <p className="text-xs font-extrabold text-gray-900 truncate">{badge.name}</p>
-                {badge.description && (
-                  <p className="text-[11px] text-gray-600 leading-snug">{badge.description}</p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Extra Milestone Callout */}
           {milestoneText && (
-            <div className="mt-3 w-full rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2.5 text-xs font-semibold text-blue-900">
+            <div className="mt-2.5 w-full rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-[11px] font-semibold text-emerald-900 text-left">
               {milestoneText}
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div className="mt-6 w-full flex flex-col gap-2">
+          <div className="mt-5 w-full flex flex-col gap-2">
             {primaryAction && (
               <button
                 type="button"
-                onClick={() => handleAction(primaryAction)}
-                className={`w-full py-3 rounded-xl font-bold text-sm text-white shadow-md transition cursor-pointer ${
-                  passed
-                    ? "bg-emerald-600 hover:bg-emerald-700"
-                    : "bg-amber-600 hover:bg-amber-700"
-                }`}
+                onClick={handleAction}
+                className="w-full py-2.5 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer"
               >
                 {primaryAction.label}
-              </button>
-            )}
-            {retryAction && primaryAction?.label !== retryAction.label && (
-              <button
-                type="button"
-                onClick={() => handleAction(retryAction)}
-                className="w-full py-2.5 rounded-xl font-bold text-xs text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition cursor-pointer"
-              >
-                {retryAction.label}
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 rounded-xl font-semibold text-xs text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
+              className="w-full py-2 rounded-xl font-semibold text-xs text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
             >
               {secondaryLabel}
             </button>
@@ -258,10 +158,11 @@ export default function CelebrationModal({
 }
 
 /**
- * Shared self-contained celebration/remediation wrapper for Easy, Medium, and Hard reading result pages.
+ * Celebration wrapper for Easy/Medium/Hard reading result pages.
+ * Only opens the Congratulations modal when the candidate passed or hit a milestone.
  */
-export function ReadingCelebration({ isFresh, level, score, criteria = [] }) {
-  const [isOpen, setIsOpen] = useState(Boolean(isFresh));
+export function ReadingCelebration({ isFresh, level, score }) {
+  const [dismissed, setDismissed] = useState(false);
   const [readiness, setReadiness] = useState(null);
 
   useEffect(() => {
@@ -275,7 +176,20 @@ export function ReadingCelebration({ isFresh, level, score, criteria = [] }) {
     };
   }, [isFresh]);
 
-  if (!isFresh || !isOpen) return null;
-  const props = buildReadingModalProps({ level, score, criteria, readiness });
-  return <CelebrationModal isOpen={isOpen} onClose={() => setIsOpen(false)} {...props} />;
+  if (!isFresh || dismissed) return null;
+  const props = buildReadingCelebrationProps({ level, score, readiness });
+  if (!props.shouldCelebrate) return null;
+
+  return (
+    <CelebrationModal
+      isOpen
+      onClose={() => setDismissed(true)}
+      title={props.title}
+      subtitle={props.subtitle}
+      score={props.score}
+      badgeName={props.badgeName}
+      milestoneText={props.milestoneText}
+      primaryAction={props.primaryAction}
+    />
+  );
 }

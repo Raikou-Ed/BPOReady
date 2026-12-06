@@ -7,6 +7,8 @@ import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { ReadingCriteriaChart } from "../components/PerformanceCharts";
 import { ReadingCelebration } from "../components/CelebrationModal";
+import PostSessionActionCard from "../components/PostSessionActionCard";
+import { getPreviousModuleAttempt } from "../utils/remediationHelper";
 
 const EasyLevelResult = () => {
   const location = useLocation();
@@ -31,6 +33,10 @@ const EasyLevelResult = () => {
 
   const accWeight = Number(activeCriteria.find(c => (c.name || '').toLowerCase().includes('accura'))?.weight ?? 50);
   const fluWeight = Number(activeCriteria.find(c => (c.name || '').toLowerCase().includes('fluenc'))?.weight ?? 50);
+  const prevAttempt = getPreviousModuleAttempt({ matchKeywords: ['easy', 'paragraph'], currentScore: numScore });
+  const prevChartValues = Array.isArray(prevAttempt?.criteria) && prevAttempt.criteria.length >= 2
+    ? [Number(prevAttempt.criteria[0]?.value ?? 0), Number(prevAttempt.criteria[1]?.value ?? 0), prevAttempt.score]
+    : null;
 
   return (
     <div className="flex min-h-screen bg-gray-50 font-poppins">
@@ -139,13 +145,25 @@ const EasyLevelResult = () => {
                   })}
                 </div>
 
-                <div className="mb-8">
+                <div className="mb-8 space-y-6">
+                  <PostSessionActionCard
+                    score={numScore}
+                    targetScore={76}
+                    targetLabel="CEFR B2 Benchmark"
+                    criteria={result.criteria || []}
+                    moduleType="reading"
+                    audioBlob={location.state?.audioBlob}
+                    previousScore={prevAttempt?.score ?? null}
+                    retryPath="/easy-level-paragraph-reading"
+                    retryLabel="Retry Easy Level"
+                  />
                   <ReadingCriteriaChart
                     criteria={result.criteria || []}
                     compositeScore={numScore}
                     accWeight={accWeight}
                     fluWeight={fluWeight}
                     passingThreshold={76}
+                    previousValues={prevChartValues}
                   />
                 </div>
 
@@ -281,7 +299,6 @@ const EasyLevelResult = () => {
         isFresh={Boolean(location.state?.result)}
         level="easy"
         score={numScore}
-        criteria={result?.criteria || []}
       />
     </div>
   );

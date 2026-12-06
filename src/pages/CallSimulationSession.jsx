@@ -7,7 +7,8 @@ import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { VerticalBarChart } from "../components/PerformanceCharts";
 import CelebrationModal from "../components/CelebrationModal";
-import { diagnoseWeakestPillar } from "../utils/remediationHelper";
+import PostSessionActionCard from "../components/PostSessionActionCard";
+import { getPreviousModuleAttempt } from "../utils/remediationHelper";
 import { getActiveCallSimulationCriteria } from "../utils/assessmentScoring";
 
 const CallSimulationSession = () => {
@@ -1269,32 +1270,29 @@ const CallSimulationSession = () => {
 
                 {/* Vertical Bar Chart for Call Simulation Pillars */}
                 <VerticalBarChart
-                  title="Call Quality Breakdown Chart"
-                  subtitle="Interaction, fluency, accuracy & comprehension quiz compared against 75% QA benchmark"
+                  title="Call Quality Breakdown"
+                  subtitle="Interaction, fluency, accuracy & comprehension quiz vs 75% QA benchmark"
                   passingThreshold={75}
                   thresholdLabel="QA Benchmark"
-                  height={160}
+                  height={215}
                   data={[
                     {
                       label: "Interaction",
                       value: evaluation ? (evaluation.interaction_score ?? evaluation.empathy_score ?? 0) : 0,
-                      subLabel: `Weight: ${activeCallCrit.find((c) => c.name.toLowerCase().includes("interaction"))?.weight ?? 40}%`,
-                      barColor: "bg-purple-500",
-                      textColor: "text-purple-700",
+                      subLabel: `${activeCallCrit.find((c) => c.name.toLowerCase().includes("interaction"))?.weight ?? 40}% wt`,
+                      tooltipExtra: "Customer Empathy & Turn-Taking",
                     },
                     {
                       label: "Fluency",
                       value: evaluation ? (evaluation.fluency_score ?? evaluation.clarity_score ?? 0) : 0,
-                      subLabel: `Weight: ${activeCallCrit.find((c) => c.name.toLowerCase().includes("fluency"))?.weight ?? 30}%`,
-                      barColor: "bg-blue-500",
-                      textColor: "text-blue-700",
+                      subLabel: `${activeCallCrit.find((c) => c.name.toLowerCase().includes("fluency"))?.weight ?? 30}% wt`,
+                      tooltipExtra: "Cadence & Dead-Air Control",
                     },
                     {
                       label: "Accuracy",
                       value: evaluation ? (evaluation.accuracy_score ?? evaluation.resolution_score ?? 0) : 0,
-                      subLabel: `Weight: ${activeCallCrit.find((c) => c.name.toLowerCase().includes("accuracy"))?.weight ?? 30}%`,
-                      barColor: "bg-teal-500",
-                      textColor: "text-teal-700",
+                      subLabel: `${activeCallCrit.find((c) => c.name.toLowerCase().includes("accuracy"))?.weight ?? 30}% wt`,
+                      tooltipExtra: "Verification & Resolution Precision",
                     },
                     ...(evaluation?.quiz_score != null
                       ? [
@@ -1302,13 +1300,36 @@ const CallSimulationSession = () => {
                             label: "Quiz",
                             value: evaluation.quiz_score,
                             subLabel: "Comprehension",
-                            barColor: "bg-amber-400",
-                            textColor: "text-amber-700",
+                            tooltipExtra: "Post-Call Active Listening Quiz",
                           },
                         ]
                       : []),
                   ]}
                 />
+
+                {(() => {
+                  const callScore = Number(evaluation?.overall_score ?? 0);
+                  const prev = getPreviousModuleAttempt({
+                    matchKeywords: ["call", "simulation"],
+                    currentScore: callScore,
+                  });
+                  return (
+                    <PostSessionActionCard
+                      score={callScore}
+                      targetScore={75}
+                      targetLabel="QA Benchmark"
+                      criteria={[
+                        { name: "Interaction", value: evaluation?.interaction_score ?? evaluation?.empathy_score ?? 0 },
+                        { name: "Fluency", value: evaluation?.fluency_score ?? evaluation?.clarity_score ?? 0 },
+                        { name: "Accuracy", value: evaluation?.accuracy_score ?? evaluation?.resolution_score ?? 0 },
+                      ]}
+                      moduleType="call"
+                      previousScore={prev?.score ?? null}
+                      retryPath="/call-simulation"
+                      retryLabel="Choose Another Call Scenario"
+                    />
+                  );
+                })()}
 
                 {/* Cards Side-by-Side: Coaching Summary (Soft Blue) & Targeted Improvement Tips (High-Color CTA) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
@@ -1425,56 +1446,20 @@ const CallSimulationSession = () => {
         )}
       </div>
       {evaluation && (() => {
-        const callScore = Number(evaluation.overall_score ?? 0);
-        const passed = callScore >= 75;
-        const gap = Math.max(1, Math.ceil(75 - callScore));
-        const remediation = !passed
-          ? diagnoseWeakestPillar({
-              score: callScore,
-              criteria: [
-                { name: "Interaction", value: evaluation.interaction_score ?? evaluation.empathy_score ?? 0 },
-                { name: "Fluency", value: evaluation.fluency_score ?? evaluation.clarity_score ?? 0 },
-                { name: "Accuracy", value: evaluation.accuracy_score ?? evaluation.resolution_score ?? 0 },
-              ],
-            })
-          : null;
+        const callScore = Math.round(Number(evaluation.overall_score ?? 0));
+        if (callScore < 75) return null;
         return (
           <CelebrationModal
             isOpen={showCelebration && callState === "ENDED" && !submitting}
             onClose={() => setShowCelebration(false)}
-            title={
-              passed
-                ? "Congratulations! Call QA Passed!"
-                : "Coaching Focus: Boost Your Call QA"
-            }
-            subtitle={
-              passed
-                ? `Awesome call handling on "${scenario.title}" with an Overall QA Score of ${Math.round(callScore)}% — meeting BPO hiring benchmarks!`
-                : `You scored ${Math.round(callScore)}% on "${scenario.title}" — ${gap} point${gap === 1 ? "" : "s"} below the 75% QA passing benchmark.`
-            }
+            title="Call QA Benchmark Met"
+            subtitle={`Strong call handling on "${scenario.title}" with an Overall QA Score of ${callScore}% — meeting BPO hiring standards.`}
             score={callScore}
-            targetScore={!passed ? 75 : null}
-            passed={passed}
-            remediation={remediation}
-            badge={
-              passed
-                ? {
-                    icon: "📞",
-                    name: "QA Specialist",
-                    description: "Passed live BPO Call Simulation (≥ 75% QA score).",
-                  }
-                : null
-            }
-            primaryAction={
-              passed
-                ? { label: "Check Certification Eligibility →", to: "/apply-certification" }
-                : remediation?.action || { label: "Try Another Scenario →", to: "/call-simulation" }
-            }
-            retryAction={
-              !passed
-                ? { label: "Choose Another Call Scenario", to: "/call-simulation" }
-                : null
-            }
+            badgeName="QA Specialist"
+            primaryAction={{
+              label: "Check Certification Eligibility",
+              to: "/apply-certification",
+            }}
           />
         );
       })()}

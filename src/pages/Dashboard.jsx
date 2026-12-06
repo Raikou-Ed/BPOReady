@@ -469,8 +469,8 @@ const Dashboard = () => {
                 <VerticalBarChart
                   title="Recent 7-Session Score Trend"
                   passingThreshold={75}
-                  thresholdLabel="75% Target"
-                  height={115}
+                  thresholdLabel="Target"
+                  height={175}
                   emptyMessage="Complete a scored drill to display your recent bar chart."
                   data={activities
                     .map((a) => ({
@@ -487,8 +487,7 @@ const Dashboard = () => {
                         : `#${idx + 1}`,
                       value: item.score,
                       subLabel: item.activity.split(" ")[0],
-                      barColor: item.score >= 75 ? "bg-emerald-500" : "bg-blue-500",
-                      textColor: item.score >= 75 ? "text-emerald-700" : "text-blue-700",
+                      tooltipExtra: item.activity,
                     }))}
                 />
               </div>

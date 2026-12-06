@@ -5,7 +5,8 @@ import { SuggestedExerciseBadge } from "../utils/exerciseRecommender";
 import PillarFormulaTooltip from "../components/PillarFormulaTooltip";
 import { VerticalBarChart } from "../components/PerformanceCharts";
 import CelebrationModal from "../components/CelebrationModal";
-import { diagnoseWeakestPillar } from "../utils/remediationHelper";
+import PostSessionActionCard from "../components/PostSessionActionCard";
+import { getPreviousModuleAttempt } from "../utils/remediationHelper";
 import { getActiveMockInterviewCriteria } from "../utils/assessmentScoring";
 
 const MockInterviewFeedback = () => {
@@ -165,21 +166,48 @@ const MockInterviewFeedback = () => {
               </div>
 
               <VerticalBarChart
-                title="Interview Criteria Breakdown Chart"
+                title="Interview Criteria Breakdown"
                 subtitle="Spoken interview pillars vs 75% BPO passing benchmark"
                 passingThreshold={75}
                 thresholdLabel="Passing Std"
-                height={165}
+                height={220}
                 data={activeInterviewCriteria.map((c) => {
                   const key = (c.name || "").toLowerCase().replace(/[^a-z]/g, "");
                   const item = metricMap[key] || { score: Math.round(overallScore) };
                   return {
                     label: c.name,
                     value: Math.round(item.score),
-                    subLabel: `Weight: ${c.weight}%`,
+                    subLabel: `${c.weight}% wt`,
+                    tooltipExtra: `Weighted Contribution: ${((Math.round(item.score) * Number(c.weight || 0)) / 100).toFixed(2)} pts`,
                   };
                 })}
               />
+
+              {(() => {
+                const isInitial = interviewType.toLowerCase().includes("initial");
+                const prev = getPreviousModuleAttempt({
+                  matchKeywords: isInitial ? ["initial", "interview"] : ["final", "interview"],
+                  currentScore: overallScore,
+                });
+                return (
+                  <PostSessionActionCard
+                    score={overallScore}
+                    targetScore={75}
+                    targetLabel="Passing Benchmark"
+                    criteria={[
+                      { name: "Accuracy", value: accuracy },
+                      { name: "Fluency", value: fluency },
+                      { name: "Range", value: range },
+                      { name: "Interaction", value: interaction },
+                      { name: "Coherence", value: coherence },
+                    ]}
+                    moduleType="interview"
+                    previousScore={prev?.score ?? null}
+                    retryPath={isInitial ? "/InitialInterviewRecording" : "/FinalInterviewRecording"}
+                    retryLabel={isInitial ? "Retake Initial Interview" : "Retake Final Interview"}
+                  />
+                );
+              })()}
               </div>
             );
           })()}
@@ -284,80 +312,29 @@ const MockInterviewFeedback = () => {
       </div>
       {(() => {
         const isInitial = interviewType.toLowerCase().includes("initial");
-        const passed = overallScore >= 75;
-        const targetScore = 75;
-        const gap = Math.max(1, Math.ceil(targetScore - overallScore));
-        const remediation = !passed
-          ? diagnoseWeakestPillar({
-              score: overallScore,
-              criteria: [
-                { name: "Accuracy", value: accuracy },
-                { name: "Fluency", value: fluency },
-                { name: "Range", value: range },
-                { name: "Interaction", value: interaction },
-                { name: "Coherence", value: coherence },
-              ],
-            })
-          : null;
+        const passed = Math.round(overallScore) >= 75;
+        if (!passed) return null;
         return (
           <CelebrationModal
             isOpen={showCelebration}
             onClose={() => setShowCelebration(false)}
-            title={
-              passed
-                ? isInitial
-                  ? "Congratulations! Final Interview Unlocked!"
-                  : "Congratulations! Final Interview Passed!"
-                : remediation?.isZeroScore
-                  ? "Check Your Microphone"
-                  : isInitial
-                    ? "Almost There! Final Interview Still Locked"
-                    : "Coaching Focus Needed"
-            }
+            title={isInitial ? "Final Interview Unlocked" : "Final Interview Passed"}
             subtitle={
-              passed
-                ? isInitial
-                  ? `Awesome job scoring ${Math.round(overallScore)}/100 in Initial HR Screening! You have unlocked the Final Behavioral Interview.`
-                  : `Impressive ${Math.round(overallScore)}/100 on the Final Interview! You're ready for live Call Simulations.`
-                : remediation?.isZeroScore
-                  ? "No audible interview speech was detected on this attempt."
-                  : isInitial
-                    ? `You scored ${Math.round(overallScore)}/100 — just ${gap} point${gap === 1 ? "" : "s"} away from 75% to unlock the Final Interview.`
-                    : `You scored ${Math.round(overallScore)}/100 — ${gap} point${gap === 1 ? "" : "s"} below the 75% passing benchmark.`
+              isInitial
+                ? `Strong performance scoring ${Math.round(overallScore)}/100 in Initial HR Screening. The Final Behavioral Interview is now unlocked.`
+                : `Impressive ${Math.round(overallScore)}/100 on the Final Interview. You are ready for live Call Simulations.`
             }
             score={overallScore}
-            targetScore={!passed ? targetScore : null}
-            passed={passed}
-            remediation={remediation}
-            badge={
-              passed
-                ? isInitial
-                  ? { icon: "💼", name: "HR Ready", description: "Passed Initial HR Interview (≥ 75%)." }
-                  : { icon: "⚡", name: "Escalation Pro", description: "Passed Final Behavioral Interview (≥ 75%)." }
-                : null
-            }
+            badgeName={isInitial ? "HR Ready" : "Escalation Pro"}
             milestoneText={
-              passed && isInitial
-                ? "🔓 Gatekeeping Unlocked: You can now access the Final Interview Simulation!"
+              isInitial
+                ? "Gatekeeping Unlocked: You can now access the Final Interview Simulation."
                 : null
             }
             primaryAction={
-              passed
-                ? isInitial
-                  ? { label: "Start Final Interview Now →", to: "/FinalInterviewRecording" }
-                  : { label: "Advance to Call Simulation →", to: "/call-simulation" }
-                : remediation?.action || {
-                    label: isInitial ? "Retake Initial Interview →" : "Retake Final Interview →",
-                    to: isInitial ? "/InitialInterviewRecording" : "/FinalInterviewRecording",
-                  }
-            }
-            retryAction={
-              !passed
-                ? {
-                    label: isInitial ? "Retake Initial Interview" : "Retake Final Interview",
-                    to: isInitial ? "/InitialInterviewRecording" : "/FinalInterviewRecording",
-                  }
-                : null
+              isInitial
+                ? { label: "Start Final Interview Now", to: "/FinalInterviewRecording" }
+                : { label: "Advance to Call Simulation", to: "/call-simulation" }
             }
           />
         );

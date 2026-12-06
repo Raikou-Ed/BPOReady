@@ -289,7 +289,7 @@ const EasyLevelParagraphReading = () => {
                       passageTitle: currentParagraph?.title || "Easy Reading Passage",
                       date: finalResult.completedAt || new Date().toISOString(),
                     });
-                    navigate('/EasyLevelResult', { state: { result: finalResult } });
+                    navigate('/EasyLevelResult', { state: { result: finalResult, audioBlob: recordingData.blob } });
                   } catch (err) {
                     console.error('Submission error:', err);
                     const fallbackResult = calculateAssessmentScore({
@@ -325,7 +325,7 @@ const EasyLevelParagraphReading = () => {
                       passageTitle: currentParagraph?.title || "Easy Reading Passage",
                       date: persisted.completedAt || new Date().toISOString(),
                     });
-                    navigate('/EasyLevelResult', { state: { result: persisted } });
+                    navigate('/EasyLevelResult', { state: { result: persisted, audioBlob: recordingData.blob } });
                   } finally {
                     setIsSubmitting(false);
                   }

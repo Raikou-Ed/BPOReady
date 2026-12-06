@@ -1,17 +1,26 @@
+import { extractActivityScore } from "./trainingReadiness";
+import { getUserActivity } from "./userData";
+
 /**
- * Diagnoses the lowest-scoring speech pillar and maps it to the targeted remediation drill.
+ * Diagnoses the lowest-scoring speech pillar using module-accurate guidance
+ * (so Paragraph Reading won't recommend Grammar Drills for a word-matching score).
  */
-export function diagnoseWeakestPillar({ score = 0, criteria = [] } = {}) {
-  const numScore = Number(score || 0);
+export function diagnoseWeakestPillar({
+  score = 0,
+  criteria = [],
+  moduleType = "reading",
+} = {}) {
+  const numScore = Math.round(Number(score || 0));
 
   if (numScore <= 0) {
     return {
       isZeroScore: true,
-      pillarName: "Audio & Speech Detection",
+      pillarName: "Microphone & Speech Detection",
       pillarValue: 0,
-      title: "No Clear Speech Detected",
+      headline: "No Clear Speech Detected",
+      title: "Check Microphone & Audio Input",
       description:
-        "Ensure microphone permissions are allowed, speak clearly closer to your mic, and read the full prompt aloud.",
+        "Ensure microphone access is enabled, speak closer to your mic, and read the displayed prompt clearly.",
       action: null,
     };
   }
@@ -23,15 +32,15 @@ export function diagnoseWeakestPillar({ score = 0, criteria = [] } = {}) {
   if (validCriteria.length === 0) {
     return {
       isZeroScore: false,
-      pillarName: "Overall Fluency & Clarity",
-      pillarValue: Math.round(numScore),
-      title: "Recommended Warm-Up Drill",
+      pillarName: "Speech Delivery",
+      pillarValue: numScore,
+      headline: "Focus Area: Steady Pacing & Clarity",
+      title: "Recommended Practice Drill",
       description:
-        "Sharpen pacing consistency and reduce hesitations before retaking your assessment.",
+        "Work on steady conversational pacing (115–145 WPM) and crisp articulation before retaking.",
       action: {
         label: "Practice Speech Pacing →",
         to: "/speech-pacing-exercise",
-        icon: "⏱️",
       },
     };
   }
@@ -48,13 +57,13 @@ export function diagnoseWeakestPillar({ score = 0, criteria = [] } = {}) {
       isZeroScore: false,
       pillarName: name,
       pillarValue: val,
-      title: `Weakest Pillar: ${name} (${val}%)`,
+      headline: `Focus Area: ${name} (${val}%)`,
+      title: `Lowest Pillar: ${name} (${val}%)`,
       description:
-        "Your speaking tempo or pause smoothness pulled down your composite score. Aim for 115–145 WPM.",
+        "Speaking speed or pause smoothness lowered your score. Target a steady 115–145 WPM cadence.",
       action: {
-        label: "Fix Fluency: Practice Speech Pacing →",
+        label: "Practice Speech Pacing →",
         to: "/speech-pacing-exercise",
-        icon: "⏱️",
       },
     };
   }
@@ -64,29 +73,45 @@ export function diagnoseWeakestPillar({ score = 0, criteria = [] } = {}) {
       isZeroScore: false,
       pillarName: name,
       pillarValue: val,
-      title: `Weakest Pillar: ${name} (${val}%)`,
+      headline: `Focus Area: ${name} (${val}%)`,
+      title: `Lowest Pillar: ${name} (${val}%)`,
       description:
-        'Frequent filler sounds ("um", "uh", "like") or limited phrasing variety lowered this score.',
+        'Frequent hesitation words ("um", "uh", "like") reduced vocal polish. Try short silent pauses instead.',
       action: {
-        label: "Reduce Fillers: Start Filler Drill →",
+        label: "Practice Filler Reduction →",
         to: "/filler-word-exercise",
-        icon: "🎯",
       },
     };
   }
 
   if (key.includes("accura") || key.includes("pronun") || key.includes("grammar")) {
+    if (moduleType === "reading") {
+      return {
+        isZeroScore: false,
+        pillarName: name,
+        pillarValue: val,
+        headline: `Focus Area: Word ${name} (${val}%)`,
+        title: `Lowest Pillar: ${name} (${val}%)`,
+        description:
+          "Read each word cleanly at a steady pace and match every phrase in the passage without skipping.",
+        action: {
+          label: "Practice Speech Pacing →",
+          to: "/speech-pacing-exercise",
+        },
+      };
+    }
+
     return {
       isZeroScore: false,
       pillarName: name,
       pillarValue: val,
-      title: `Weakest Pillar: ${name} (${val}%)`,
+      headline: `Focus Area: ${name} (${val}%)`,
+      title: `Lowest Pillar: ${name} (${val}%)`,
       description:
-        "Articulation precision, word matching, or grammatical structure needs targeted practice.",
+        "Sentence precision and grammatical phrasing pulled down your score. Review phrasing structure before retaking.",
       action: {
-        label: "Boost Accuracy: Practice Grammar Drill →",
+        label: "Practice Grammar Drill →",
         to: "/grammar-exercise",
-        icon: "✍️",
       },
     };
   }
@@ -95,185 +120,144 @@ export function diagnoseWeakestPillar({ score = 0, criteria = [] } = {}) {
     isZeroScore: false,
     pillarName: name,
     pillarValue: val,
-    title: `Weakest Pillar: ${name} (${val}%)`,
+    headline: `Focus Area: ${name} (${val}%)`,
+    title: `Lowest Pillar: ${name} (${val}%)`,
     description:
-      "Focus on structured responses, clear empathy, and steady composure before your next attempt.",
+      "Focus on structured customer-first phrasing and composure before your next attempt.",
     action: {
-      label: "Practice Communication Drills →",
+      label: "Explore Communication Drills →",
       to: "/communication-exercises",
-      icon: "💬",
     },
   };
 }
 
 /**
- * Builds celebration or remediation modal props for Easy, Medium, and Hard reading result pages.
+ * Finds the previous scored attempt in local activity history for delta comparisons.
+ * Skips the most recent item if `skipLatestMatch` matches current score & timestamp.
  */
-export function buildReadingModalProps({
+export function getPreviousModuleAttempt({
+  matchKeywords = [],
+  currentScore = null,
+} = {}) {
+  const activities = getUserActivity() || [];
+  const matches = activities
+    .filter((a) => {
+      const text = `${a.activity || ""} ${a.level || ""} ${a.type || ""}`.toLowerCase();
+      return matchKeywords.some((kw) => text.includes(kw.toLowerCase()));
+    })
+    .map((a) => ({
+      score: Math.round(extractActivityScore(a)),
+      date: a.date || "",
+      criteria: a.criteria || null,
+    }))
+    .filter((a) => a.score > 0);
+
+  if (matches.length >= 2) {
+    // Index 0 is usually the just-saved session when navigated right after submit
+    if (
+      currentScore != null &&
+      Math.round(Number(currentScore)) === matches[0].score
+    ) {
+      return matches[1];
+    }
+    return matches[0];
+  }
+  return null;
+}
+
+/**
+ * Builds Congratulations-only modal props for Easy, Medium, and Hard reading result pages.
+ * Returns `shouldCelebrate: false` when below benchmark so the user sees the clean inline coaching card instead.
+ */
+export function buildReadingCelebrationProps({
   level = "easy",
   score = 0,
-  criteria = [],
   readiness = null,
 }) {
-  const numScore = Number(score || 0);
+  const numScore = Math.round(Number(score || 0));
   const lvl = String(level || "easy").toLowerCase();
   const drillCount = readiness?.readingDrillCount || 0;
   const reqDrills = readiness?.requiredReadingDrills || 5;
   const justHitReadingMilestone =
-    readiness?.readingCompleted && !readiness?.initialInterviewPassed;
-  const remediation = diagnoseWeakestPillar({ score: numScore, criteria });
+    Boolean(readiness?.readingCompleted) && !readiness?.initialInterviewPassed;
 
   if (lvl === "easy") {
-    const targetScore = 76;
-    const unlockedMedium = numScore >= targetScore;
-    const gap = Math.max(1, Math.ceil(targetScore - numScore));
-
+    const unlockedMedium = numScore >= 76;
     return {
+      shouldCelebrate: unlockedMedium || justHitReadingMilestone,
       title: unlockedMedium
-        ? "Congratulations! Medium Unlocked!"
-        : remediation.isZeroScore
-          ? "Check Your Microphone & Passage"
-          : "Almost There! Keep Building Fluency",
+        ? "Medium Level Unlocked"
+        : "Mock Interview Readiness Reached",
       subtitle: unlockedMedium
-        ? `You scored ${Math.round(numScore)}/100 and exceeded the 76% CEFR B2 benchmark — Medium Level is now open!`
-        : remediation.isZeroScore
-          ? "We couldn't detect clear passage speech on this attempt."
-          : `You scored ${Math.round(numScore)}/100 — just ${gap} point${gap === 1 ? "" : "s"} away from the 76% benchmark needed to unlock Medium Level.`,
+        ? `You scored ${numScore}/100 and exceeded the 76% CEFR B2 benchmark. Medium Level reading is now open.`
+        : `You have completed ${drillCount}/${reqDrills} reading & drill sessions and unlocked Initial Mock Interview readiness.`,
       score: numScore,
-      targetScore: unlockedMedium ? null : targetScore,
-      passed: unlockedMedium || justHitReadingMilestone,
-      remediation: unlockedMedium ? null : remediation,
-      badge: unlockedMedium
-        ? {
-            icon: "🚀",
-            name: "Level Up: Medium Track",
-            description: "Reached ≥ 76% CEFR B2 reading clarity.",
-          }
-        : justHitReadingMilestone
-          ? {
-              icon: "📖",
-              name: "Fluency Builder",
-              description: `Completed ${reqDrills} reading & drill sessions!`,
-            }
-          : null,
-      milestoneText: justHitReadingMilestone
-        ? `🎯 Milestone Reached (${drillCount}/${reqDrills} drills)! You are now ready for the Initial Mock Interview!`
-        : !readiness?.readingCompleted && drillCount > 0
-          ? `📈 Progress toward Mock Interview: ${drillCount}/${reqDrills} reading & drill sessions completed.`
-          : null,
+      badgeName: unlockedMedium ? "Level Up: Medium Track" : "Fluency Builder (5/5)",
+      milestoneText:
+        unlockedMedium && justHitReadingMilestone
+          ? `Readiness Milestone: ${drillCount}/${reqDrills} drills complete — you are ready for Initial Mock Interview.`
+          : !unlockedMedium && drillCount > 0
+            ? `${drillCount}/${reqDrills} reading & drill sessions completed.`
+            : null,
       primaryAction: justHitReadingMilestone
-        ? { label: "Start Initial Mock Interview →", to: "/MockInterview" }
-        : unlockedMedium
-          ? { label: "Proceed to Medium Level →", to: "/medium-level-paragraph-reading" }
-          : remediation.action || {
-              label: "Retry Easy Level →",
-              to: "/easy-level-paragraph-reading",
-            },
-      retryAction: !unlockedMedium
-        ? { label: "Retry Easy Level", to: "/easy-level-paragraph-reading" }
-        : null,
+        ? { label: "Start Initial Mock Interview", to: "/MockInterview" }
+        : { label: "Proceed to Medium Level", to: "/medium-level-paragraph-reading" },
     };
   }
 
   if (lvl === "medium") {
     const unlockedHard = numScore >= 90;
     const passedMedium = numScore >= 76;
-    const targetScore = passedMedium ? 90 : 76;
-    const gap = Math.max(1, Math.ceil(targetScore - numScore));
-
     return {
+      shouldCelebrate: passedMedium || justHitReadingMilestone,
       title: unlockedHard
-        ? "Congratulations! Hard Level Unlocked!"
+        ? "Hard Level Unlocked"
         : passedMedium
-          ? "Congratulations! Strong Reading!"
-          : remediation.isZeroScore
-            ? "Check Your Microphone & Passage"
-            : "Coaching Focus: Boost Your Medium Score",
+          ? "BPO Hiring Standard Achieved"
+          : "Mock Interview Readiness Reached",
       subtitle: unlockedHard
-        ? `Outstanding ${Math.round(numScore)}/100! You achieved CEFR C1 mastery and unlocked Hard Level!`
+        ? `Exceptional ${numScore}/100 score. You reached CEFR C1 mastery and unlocked Hard Level passages.`
         : passedMedium
-          ? `Well done! You scored ${Math.round(numScore)}/100 and met the BPO hiring benchmark.`
-          : remediation.isZeroScore
-            ? "We couldn't detect clear passage speech on this attempt."
-            : `You scored ${Math.round(numScore)}/100 — ${gap} point${gap === 1 ? "" : "s"} short of the 76% BPO hiring benchmark.`,
+          ? `Great reading control with ${numScore}/100 — meeting the CEFR B2 hiring standard.`
+          : `You have completed ${drillCount}/${reqDrills} reading & drill sessions and unlocked Initial Mock Interview readiness.`,
       score: numScore,
-      targetScore: passedMedium ? null : targetScore,
-      passed: passedMedium || justHitReadingMilestone,
-      remediation: passedMedium ? null : remediation,
-      badge: unlockedHard
-        ? {
-            icon: "🏆",
-            name: "CEFR C1 Mastery",
-            description: "Scored 90%+ and unlocked Hard Level!",
-          }
-        : justHitReadingMilestone
-          ? {
-              icon: "📖",
-              name: "Fluency Builder",
-              description: `Completed ${reqDrills} reading & drill sessions!`,
-            }
-          : null,
-      milestoneText: justHitReadingMilestone
-        ? `🎯 Milestone Reached (${drillCount}/${reqDrills} drills)! You are now ready for the Initial Mock Interview!`
-        : !readiness?.readingCompleted && drillCount > 0
-          ? `📈 Progress toward Mock Interview: ${drillCount}/${reqDrills} reading & drill sessions completed.`
+      badgeName: unlockedHard
+        ? "CEFR C1 Mastery"
+        : passedMedium
+          ? "CEFR B2 Benchmark Met"
+          : "Fluency Builder (5/5)",
+      milestoneText:
+        justHitReadingMilestone
+          ? `Readiness Milestone: ${drillCount}/${reqDrills} drills complete — ready for Initial Mock Interview.`
           : null,
       primaryAction: justHitReadingMilestone
-        ? { label: "Start Initial Mock Interview →", to: "/MockInterview" }
+        ? { label: "Start Initial Mock Interview", to: "/MockInterview" }
         : unlockedHard
-          ? { label: "Proceed to Hard Level →", to: "/hard-level-paragraph-reading" }
-          : !passedMedium && remediation.action
-            ? remediation.action
-            : { label: "Practice Medium Again →", to: "/medium-level-paragraph-reading" },
-      retryAction: !passedMedium
-        ? { label: "Retry Medium Level", to: "/medium-level-paragraph-reading" }
-        : null,
+          ? { label: "Proceed to Hard Level", to: "/hard-level-paragraph-reading" }
+          : { label: "Go to Mock Interview Hub", to: "/MockInterview" },
     };
   }
 
   const passedHard = numScore >= 76;
-  const gap = Math.max(1, Math.ceil(76 - numScore));
   return {
+    shouldCelebrate: passedHard || justHitReadingMilestone,
     title:
       numScore >= 90
-        ? "Congratulations! CEFR C1 Voice!"
+        ? "CEFR C1 Advanced Voice Mastery"
         : passedHard
-          ? "Congratulations on Completing Hard Level!"
-          : "Keep Pushing on Hard Level!",
+          ? "Hard Level Benchmark Met"
+          : "Mock Interview Readiness Reached",
     subtitle:
       numScore >= 90
-        ? `Exceptional ${Math.round(numScore)}/100 on the advanced escalation passage!`
+        ? `Outstanding ${numScore}/100 on the advanced escalation passage.`
         : passedHard
-          ? `You completed the Hard Level challenge with ${Math.round(numScore)}/100.`
-          : `You scored ${Math.round(numScore)}/100 — ${gap} point${gap === 1 ? "" : "s"} below the 76% benchmark. Strengthen your weakest pillar below before retrying!`,
+          ? `Solid ${numScore}/100 on the Hard Level challenge.`
+          : `You have completed ${drillCount}/${reqDrills} reading & drill sessions.`,
     score: numScore,
-    targetScore: passedHard ? null : 76,
-    passed: passedHard || justHitReadingMilestone,
-    remediation: passedHard ? null : remediation,
-    badge:
-      numScore >= 90
-        ? {
-            icon: "👑",
-            name: "Advanced Voice Pro",
-            description: "Scored 90%+ on Hard Level escalation reading.",
-          }
-        : justHitReadingMilestone
-          ? {
-              icon: "📖",
-              name: "Fluency Builder",
-              description: `Completed ${reqDrills} reading & drill sessions!`,
-            }
-          : null,
+    badgeName: numScore >= 90 ? "Advanced Voice Pro" : "Fluency Builder",
     milestoneText: justHitReadingMilestone
-      ? `🎯 Milestone Reached (${drillCount}/${reqDrills} drills)! You are now ready for the Initial Mock Interview!`
+      ? `Readiness Milestone: ${drillCount}/${reqDrills} drills complete — ready for Initial Mock Interview.`
       : null,
-    primaryAction: justHitReadingMilestone
-      ? { label: "Start Initial Mock Interview →", to: "/MockInterview" }
-      : !passedHard && remediation.action
-        ? remediation.action
-        : { label: "Go to Mock Interview Hub →", to: "/MockInterview" },
-    retryAction: !passedHard
-      ? { label: "Retry Hard Level", to: "/hard-level-paragraph-reading" }
-      : null,
+    primaryAction: { label: "Go to Mock Interview Hub", to: "/MockInterview" },
   };
 }

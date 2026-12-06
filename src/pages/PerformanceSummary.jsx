@@ -399,53 +399,42 @@ const PerformanceSummary = () => {
 
           {/* 2. Score Analytics Charts (Progression Trend + Module Average Comparison) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
-              <ScoreTrendChart
-                title="Score Progression Trend"
-                subtitle="Latest 12 scored sessions (oldest → newest)"
-                points={trendPoints}
-                passingThreshold={prereqs.min_performance_avg || 75}
-              />
-            </div>
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs">
-              <VerticalBarChart
-                title="Average Score by Module"
-                subtitle="Module averages benchmarked against BPO standard"
-                passingThreshold={prereqs.min_performance_avg || 75}
-                thresholdLabel="Target Avg"
-                height={176}
-                data={[
-                  {
-                    label: "Call Sim",
-                    value: avgOf(moduleStats.call),
-                    subLabel: `${totalC} sessions`,
-                    barColor: "bg-blue-500",
-                    textColor: "text-blue-700",
-                  },
-                  {
-                    label: "Interview",
-                    value: avgOf(moduleStats.mock),
-                    subLabel: `${totalM} sessions`,
-                    barColor: "bg-purple-500",
-                    textColor: "text-purple-700",
-                  },
-                  {
-                    label: "Reading",
-                    value: avgOf(moduleStats.reading),
-                    subLabel: `${totalR} sessions`,
-                    barColor: "bg-emerald-500",
-                    textColor: "text-emerald-700",
-                  },
-                  {
-                    label: "Exercises",
-                    value: avgOf(moduleStats.exercise),
-                    subLabel: `${totalE} sessions`,
-                    barColor: "bg-amber-500",
-                    textColor: "text-amber-700",
-                  },
-                ]}
-              />
-            </div>
+            <ScoreTrendChart
+              title="Score Progression Trend"
+              subtitle="Latest 12 scored sessions (oldest → newest)"
+              points={trendPoints}
+              passingThreshold={prereqs.min_performance_avg || 75}
+              height={220}
+            />
+            <VerticalBarChart
+              title="Average Score by Module"
+              subtitle="Module averages benchmarked against BPO standard"
+              passingThreshold={prereqs.min_performance_avg || 75}
+              thresholdLabel="Target Avg"
+              height={220}
+              data={[
+                {
+                  label: "Call Sim",
+                  value: avgOf(moduleStats.call),
+                  subLabel: `${totalC} sessions`,
+                },
+                {
+                  label: "Interview",
+                  value: avgOf(moduleStats.mock),
+                  subLabel: `${totalM} sessions`,
+                },
+                {
+                  label: "Reading",
+                  value: avgOf(moduleStats.reading),
+                  subLabel: `${totalR} sessions`,
+                },
+                {
+                  label: "Exercises",
+                  value: avgOf(moduleStats.exercise),
+                  subLabel: `${totalE} sessions`,
+                },
+              ]}
+            />
           </div>
 
           {/* 2b. Practice Distribution Across BPO Modules */}
@@ -508,35 +497,27 @@ const PerformanceSummary = () => {
               subtitle="Acoustic clarity, cadence, filler control & empathy against CEFR B2 hiring standard"
               passingThreshold={prereqs.min_performance_avg || 75}
               thresholdLabel="CEFR B2 Std"
-              height={165}
+              height={215}
               data={[
                 {
                   label: "Clarity",
                   value: summary?.hasData ? summary.clarity_score : 0,
                   subLabel: "Articulation",
-                  barColor: "bg-purple-500",
-                  textColor: "text-purple-700",
                 },
                 {
                   label: "Cadence",
                   value: summary?.hasData ? (summary.cadence_score || summary.average_score) : 0,
                   subLabel: "Flow & Timing",
-                  barColor: "bg-emerald-500",
-                  textColor: "text-emerald-700",
                 },
                 {
                   label: "Filler Control",
                   value: summary?.hasData ? summary.filler_control : 0,
                   subLabel: "Smoothness",
-                  barColor: "bg-amber-500",
-                  textColor: "text-amber-700",
                 },
                 {
                   label: "Empathy",
                   value: summary?.hasData ? summary.empathy_score : 0,
                   subLabel: "Tone & QA",
-                  barColor: "bg-blue-500",
-                  textColor: "text-blue-700",
                 },
               ]}
             />

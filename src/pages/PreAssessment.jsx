@@ -18,6 +18,7 @@ import { addUserActivity, getCurrentUser } from '../utils/userData';
 import PillarFormulaTooltip from '../components/PillarFormulaTooltip';
 import { ReadingCriteriaChart } from '../components/PerformanceCharts';
 import CelebrationModal from '../components/CelebrationModal';
+import PostSessionActionCard from '../components/PostSessionActionCard';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
 const levelLabels = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -453,7 +454,15 @@ export default function PreAssessment() {
                     })}
                   </div>
 
-                  <div className="mt-5">
+                  <div className="mt-5 space-y-5">
+                    <PostSessionActionCard
+                      score={result.score}
+                      targetScore={76}
+                      targetLabel="Medium Level Threshold"
+                      criteria={result.criteria}
+                      moduleType="reading"
+                      audioBlob={recording?.blob}
+                    />
                     <ReadingCriteriaChart
                       criteria={result.criteria}
                       compositeScore={result.score}
@@ -590,22 +599,17 @@ export default function PreAssessment() {
           </div>
         )}
       </main>
-      {result && (
+      {result && Number(result.score) > 0 && (
         <CelebrationModal
           isOpen={showCelebration}
           onClose={() => setShowCelebration(false)}
-          title="Congratulations! Placement Finalized!"
-          subtitle={`Your baseline speaking assessment is complete. You have been placed in the ${levelLabels[result.placedLevel] || result.placedLevel} Level track!`}
+          title="Placement Assessment Finalized"
+          subtitle={`Your baseline speaking assessment is complete. You have been placed in the ${levelLabels[result.placedLevel] || result.placedLevel} Level reading track.`}
           score={result.score}
-          passed={Number(result.score) > 0}
-          badge={{
-            icon: "🎤",
-            name: "First Step",
-            description: `Calibrated into ${levelLabels[result.placedLevel] || result.placedLevel} Reading Track.`,
-          }}
-          milestoneText="📈 Next Step: Complete 5 Paragraph Reading / Drill sessions to prepare for Initial Mock Interview."
+          badgeName="First Step"
+          milestoneText="Next step: Complete 5 Paragraph Reading / Drill sessions to unlock Initial Mock Interview readiness."
           primaryAction={{
-            label: `Start ${levelLabels[result.placedLevel] || result.placedLevel} Reading Practice →`,
+            label: `Start ${levelLabels[result.placedLevel] || result.placedLevel} Reading Practice`,
             to: `/${(result.placedLevel || 'easy').toLowerCase()}-level-paragraph-reading`,
           }}
         />

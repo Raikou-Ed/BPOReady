@@ -14,6 +14,7 @@ import {
 import { CALL_SCENARIOS } from "../data/callScenariosData";
 import { getApplicantSummary, getApplicantHistory } from "../api/adminApi";
 import CelebrationModal from "../components/CelebrationModal";
+import { VerticalBarChart } from "../components/PerformanceCharts";
 
 // Exclusive Standardized Certification Reading Passage (General Spoken English)
 const CERTIFICATION_PASSAGE = {
@@ -1332,144 +1333,82 @@ export default function ApplyCertification() {
                     </span>
                   </div>
 
-                  {/* ── Vertical Column Bar Chart ── */}
-                  <div className="bg-slate-50 rounded-2xl border border-slate-200 p-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {[
+                  {/* ── Chart.js 3-Stage Performance Audit Bar Graph ── */}
+                  <div className="space-y-4">
+                    <VerticalBarChart
+                      title="3-Stage Certification Performance Chart"
+                      subtitle={`Stage scores evaluated against the ${prereqs.min_stage_score}% minimum stage passing standard`}
+                      passingThreshold={prereqs.min_stage_score}
+                      thresholdLabel="Stage Min"
+                      height={225}
+                      data={[
                         {
                           label: "Stage 1: Reading",
-                          score: savedCertificate.stage1ReadingScore || 0,
-                          passed: (savedCertificate.stage1ReadingScore || 0) >= prereqs.min_stage_score,
-                          barColor: "bg-blue-500",
-                          labelColor: "text-blue-700",
-                          borderColor: "border-blue-200",
-                          bgLight: "bg-blue-50",
-                          criteria: (savedCertificate.stage1Criteria || getActiveEvaluationCriteria()).map(c => ({
-                            name: c.name,
-                            value: c.value ?? savedCertificate.stage1ReadingScore,
-                            weight: c.weight,
-                          })),
+                          value: savedCertificate.stage1ReadingScore || 0,
+                          subLabel: (savedCertificate.stage1ReadingScore || 0) >= prereqs.min_stage_score ? "Passed" : "Needs Retake",
+                          tooltipExtra: "Spoken Articulation & Fluency",
                         },
                         {
                           label: "Stage 2: HR Interview",
-                          score: savedCertificate.stage2InterviewScore || 0,
-                          passed: (savedCertificate.stage2InterviewScore || 0) >= prereqs.min_stage_score,
-                          barColor: "bg-purple-500",
-                          labelColor: "text-purple-700",
-                          borderColor: "border-purple-200",
-                          bgLight: "bg-purple-50",
-                          criteria: (savedCertificate.stage2Criteria || getActiveMockInterviewCriteria()).map(c => ({
-                            name: c.name,
-                            value: c.value ?? savedCertificate.stage2InterviewScore,
-                            weight: c.weight,
-                          })),
+                          value: savedCertificate.stage2InterviewScore || 0,
+                          subLabel: (savedCertificate.stage2InterviewScore || 0) >= prereqs.min_stage_score ? "Passed" : "Needs Retake",
+                          tooltipExtra: "STAR Competency & Composure",
                         },
                         {
                           label: "Stage 3: Inbound Call",
-                          score: savedCertificate.stage3CallScore || 0,
-                          passed: (savedCertificate.stage3CallScore || 0) >= prereqs.min_stage_score,
-                          barColor: "bg-emerald-500",
-                          labelColor: "text-emerald-700",
-                          borderColor: "border-emerald-200",
-                          bgLight: "bg-emerald-50",
-                          criteria: [
-                            ...(savedCertificate.stage3Criteria || getActiveCallSimulationCriteria()).map(c => ({
-                              name: c.name,
-                              value: c.value ?? savedCertificate.stage3CallScore,
-                              weight: c.weight,
-                            })),
-                            { name: "Quiz", value: savedCertificate.stage3QuizScore ?? stage3Score?.quiz_score ?? 0, weight: null, isQuiz: true },
-                          ],
+                          value: savedCertificate.stage3CallScore || 0,
+                          subLabel: (savedCertificate.stage3CallScore || 0) >= prereqs.min_stage_score ? "Passed" : "Needs Retake",
+                          tooltipExtra: `Quiz: ${savedCertificate.stage3QuizScore ?? stage3Score?.quiz_score ?? 0}%`,
                         },
-                      ].map((stage) => (
-                        <div key={stage.label} className="flex flex-col gap-3">
-                          {/* Stage header */}
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600">{stage.label}</span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${stage.passed ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
-                              {stage.passed ? "Passed" : "Needs Retake"}
-                            </span>
-                          </div>
+                      ]}
+                    />
 
-                          {/* Y-axis + bars */}
-                          <div className="flex gap-2 items-end" style={{ height: "180px" }}>
-                            {/* Y-axis labels */}
-                            <div className="flex flex-col justify-between h-full text-right pr-1 shrink-0">
-                              {[100, 75, 50, 25, 0].map(tick => (
-                                <span key={tick} className="text-[8px] text-gray-400 font-semibold leading-none">{tick}</span>
-                              ))}
-                            </div>
-
-                            {/* Grid + bars */}
-                            <div className="relative flex-1 h-full">
-                              {/* Horizontal grid lines */}
-                              {[0, 25, 50, 75, 100].map((tick) => (
-                                <div
-                                  key={tick}
-                                  className="absolute w-full border-t border-gray-200"
-                                  style={{ bottom: `${tick}%` }}
-                                />
-                              ))}
-                              {/* Passing threshold line */}
-                              <div
-                                className="absolute w-full border-t-2 border-dashed border-orange-400 z-10"
-                                style={{ bottom: `${prereqs.min_stage_score}%` }}
-                                title={`Min passing: ${prereqs.min_stage_score}%`}
-                              />
-
-                              {/* Bars */}
-                              <div className="absolute inset-0 flex items-end gap-1.5 px-1 pb-0">
-                                {stage.criteria.map((crit) => {
-                                  const val = Math.min(Number(crit.value) || 0, 100);
-                                  const isQuiz = crit.isQuiz;
-                                  return (
-                                    <div key={crit.name} className="flex-1 flex flex-col items-center justify-end h-full">
-                                      {/* Value label on top of bar */}
-                                      <span className={`text-[9px] font-black mb-0.5 ${isQuiz ? "text-amber-600" : stage.labelColor}`}>
-                                        {val}%
-                                      </span>
-                                      {/* The bar itself */}
-                                      <div
-                                        className={`w-full rounded-t-lg transition-all duration-700 ease-out ${isQuiz ? "bg-amber-400" : stage.barColor}`}
-                                        style={{ height: `${val}%`, minHeight: val > 0 ? "4px" : "2px" }}
-                                      />
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* X-axis labels (criterion names) */}
-                          <div className={`flex gap-1.5 pl-6`}>
-                            {stage.criteria.map((crit) => (
-                              <div key={crit.name} className="flex-1 text-center">
-                                <span className={`text-[9px] font-bold ${crit.isQuiz ? "text-amber-600" : stage.labelColor}`}>
-                                  {crit.name}
-                                </span>
-                                {crit.weight != null && (
-                                  <div className="text-[8px] text-gray-400">{crit.weight}%</div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-
-                          {/* Stage total */}
-                          <div className={`text-center text-xs font-black ${stage.labelColor}`}>
-                            Stage Total: {stage.score}%
-                          </div>
+                    {/* Per-Stage Criteria Pills */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-gray-700 uppercase">Stage 1 Criteria</span>
+                          <span className="text-xs font-extrabold text-blue-700">{savedCertificate.stage1ReadingScore}%</span>
                         </div>
-                      ))}
-                    </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(savedCertificate.stage1Criteria || getActiveEvaluationCriteria()).map((crit) => (
+                            <span key={crit.name} className="px-2 py-0.5 rounded-md bg-white text-blue-700 text-[10px] font-bold border border-blue-200">
+                              {crit.name} ({crit.weight}%): {crit.value ?? savedCertificate.stage1ReadingScore}%
+                            </span>
+                          ))}
+                        </div>
+                      </div>
 
-                    {/* Legend */}
-                    <div className="flex items-center gap-4 mt-4 pt-3 border-t border-slate-200 flex-wrap">
-                      <span className="text-[9px] text-gray-500 font-semibold uppercase tracking-wider">Legend:</span>
-                      <span className="flex items-center gap-1 text-[9px] text-gray-500"><span className="inline-block w-6 h-2 rounded bg-blue-500" /> Stage 1</span>
-                      <span className="flex items-center gap-1 text-[9px] text-gray-500"><span className="inline-block w-6 h-2 rounded bg-purple-500" /> Stage 2</span>
-                      <span className="flex items-center gap-1 text-[9px] text-gray-500"><span className="inline-block w-6 h-2 rounded bg-emerald-500" /> Stage 3</span>
-                      <span className="flex items-center gap-1 text-[9px] text-gray-500"><span className="inline-block w-6 h-2 rounded bg-amber-400" /> Quiz</span>
-                      <span className="flex items-center gap-1 text-[9px] text-orange-500 font-bold"><span className="inline-block w-6 border-t-2 border-dashed border-orange-400" /> Min Passing ({prereqs.min_stage_score}%)</span>
+                      <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-gray-700 uppercase">Stage 2 Criteria</span>
+                          <span className="text-xs font-extrabold text-purple-700">{savedCertificate.stage2InterviewScore}%</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(savedCertificate.stage2Criteria || getActiveMockInterviewCriteria()).map((crit) => (
+                            <span key={crit.name} className="px-2 py-0.5 rounded-md bg-white text-purple-700 text-[10px] font-bold border border-purple-200">
+                              {crit.name} ({crit.weight}%): {crit.value ?? savedCertificate.stage2InterviewScore}%
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-gray-700 uppercase">Stage 3 Criteria</span>
+                          <span className="text-xs font-extrabold text-emerald-700">{savedCertificate.stage3CallScore}%</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(savedCertificate.stage3Criteria || getActiveCallSimulationCriteria()).map((crit) => (
+                            <span key={crit.name} className="px-2 py-0.5 rounded-md bg-white text-emerald-700 text-[10px] font-bold border border-emerald-200">
+                              {crit.name} ({crit.weight}%): {crit.value ?? savedCertificate.stage3CallScore}%
+                            </span>
+                          ))}
+                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold border border-amber-200">
+                            Quiz: {savedCertificate.stage3QuizScore ?? stage3Score?.quiz_score ?? 0}%
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1575,61 +1514,21 @@ export default function ApplyCertification() {
 
         </div>
       </div>
-      {savedCertificate && (() => {
-        const certPassed = Boolean(savedCertificate.passed);
-        const targetComposite = prereqs.min_exam_composite || 85;
-        const certGap = Math.max(1, Math.ceil(targetComposite - (savedCertificate.overallScore || 0)));
-        const stageScores = [
-          { name: "Stage 1 Reading", value: savedCertificate.stage1ReadingScore || 0, to: "/ParagraphReading", icon: "📖" },
-          { name: "Stage 2 HR Interview", value: savedCertificate.stage2InterviewScore || 0, to: "/MockInterview", icon: "🎙️" },
-          { name: "Stage 3 Inbound Call", value: savedCertificate.stage3CallScore || 0, to: "/call-simulation", icon: "📞" },
-        ];
-        const weakestStage = stageScores.reduce((m, c) => (c.value < m.value ? c : m), stageScores[0]);
-        return (
-          <CelebrationModal
-            isOpen={showCelebration && currentStep === "STAGE_4_RESULT"}
-            onClose={() => setShowCelebration(false)}
-            title={
-              certPassed
-                ? "Congratulations! You Are BPO Certified!"
-                : "Almost There! Keep Strengthening Weak Stages"
-            }
-            subtitle={
-              certPassed
-                ? `You officially passed all 3 certification stages with an accredited composite score of ${savedCertificate.overallScore}% (${savedCertificate.cefrLevel})!`
-                : `You achieved ${savedCertificate.overallScore}% — ${certGap} point${certGap === 1 ? "" : "s"} below the ${targetComposite}% composite benchmark (each stage also requires ≥ ${prereqs.min_stage_score}%).`
-            }
-            score={savedCertificate.overallScore}
-            targetScore={!certPassed ? targetComposite : null}
-            passed={certPassed}
-            remediation={
-              !certPassed
-                ? {
-                    isZeroScore: false,
-                    title: `Lowest Stage: ${weakestStage.name} (${weakestStage.value}%)`,
-                    description: `Practice ${weakestStage.name} to bring every exam stage above ${prereqs.min_stage_score}% before retaking.`,
-                    action: { label: `Practice ${weakestStage.name} →`, to: weakestStage.to, icon: weakestStage.icon },
-                  }
-                : null
-            }
-            badge={
-              certPassed
-                ? {
-                    icon: "🎓",
-                    name: "BPO Certified",
-                    description: "Earned Official Certificate of BPO Voice Readiness!",
-                  }
-                : null
-            }
-            primaryAction={
-              certPassed
-                ? { label: "📥 Download Certificate Now", onClick: handleDownloadCertificate }
-                : { label: `Practice ${weakestStage.name} →`, to: weakestStage.to }
-            }
-            secondaryLabel="View 3-Stage Performance Audit"
-          />
-        );
-      })()}
+      {savedCertificate && Boolean(savedCertificate.passed) && (
+        <CelebrationModal
+          isOpen={showCelebration && currentStep === "STAGE_4_RESULT"}
+          onClose={() => setShowCelebration(false)}
+          title="Official BPO Certification Earned"
+          subtitle={`You passed all 3 certification stages with an accredited composite score of ${savedCertificate.overallScore}% (${savedCertificate.cefrLevel}).`}
+          score={savedCertificate.overallScore}
+          badgeName="BPO Certified"
+          primaryAction={{
+            label: "Download Certificate Now",
+            onClick: handleDownloadCertificate,
+          }}
+          secondaryLabel="View 3-Stage Performance Audit"
+        />
+      )}
     </div>
   );
 }

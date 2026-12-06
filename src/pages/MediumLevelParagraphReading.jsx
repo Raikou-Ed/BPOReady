@@ -291,7 +291,7 @@ const MediumLevelParagraphReading = () => {
                       passageTitle: currentParagraph?.title || "Medium Reading Passage",
                       date: finalResult.completedAt || new Date().toISOString(),
                     });
-                    navigate('/medium-level-result', { state: { result: finalResult } });
+                    navigate('/medium-level-result', { state: { result: finalResult, audioBlob: recordingData.blob } });
                   } catch (err) {
                     console.error('Submission error:', err);
                     const fallbackResult = calculateAssessmentScore({
@@ -327,7 +327,7 @@ const MediumLevelParagraphReading = () => {
                       passageTitle: currentParagraph?.title || "Medium Reading Passage",
                       date: persisted.completedAt || new Date().toISOString(),
                     });
-                    navigate('/medium-level-result', { state: { result: persisted } });
+                    navigate('/medium-level-result', { state: { result: persisted, audioBlob: recordingData.blob } });
                   } finally {
                     setIsSubmitting(false);
                   }
