@@ -155,6 +155,7 @@ const MediumLevelResult = () => {
                     criteria={result.criteria || []}
                     moduleType="reading"
                     audioBlob={location.state?.audioBlob}
+                    sessionKey={result?.completedAt}
                     previousScore={prevAttempt?.score ?? null}
                     retryPath="/medium-level-paragraph-reading"
                     retryLabel="Retry Medium Level"

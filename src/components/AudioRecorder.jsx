@@ -29,6 +29,7 @@ function wavFromBlob(blob) {
           writeString(0, 'RIFF');
           view.setUint32(4, 36 + dataLength, true);
           writeString(8, 'WAVE');
+          writeString(12, 'fmt ');
           view.setUint32(16, 16, true);
           view.setUint16(20, format, true);
           view.setUint16(22, channels, true);

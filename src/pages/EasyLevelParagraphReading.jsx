@@ -5,6 +5,7 @@ import { getParagraphs, submitReadingSession } from "../api/paragraphsApi";
 import AudioRecorder from "../components/AudioRecorder";
 import { calculateAssessmentScore, getAssignedLevel, hasMeaningfulSpeech, saveAssessmentResult, getScoreTieredFeedback, getActiveEvaluationCriteria } from "../utils/assessmentScoring";
 import { getCurrentUser, addUserActivity } from "../utils/userData";
+import { cacheSessionAudioBlob } from "../utils/remediationHelper";
 import ApplicantSidebar from "../components/ApplicantSidebar";
 
 const EasyLevelParagraphReading = () => {
@@ -289,6 +290,7 @@ const EasyLevelParagraphReading = () => {
                       passageTitle: currentParagraph?.title || "Easy Reading Passage",
                       date: finalResult.completedAt || new Date().toISOString(),
                     });
+                    cacheSessionAudioBlob(finalResult.completedAt, recordingData.blob);
                     navigate('/EasyLevelResult', { state: { result: finalResult, audioBlob: recordingData.blob } });
                   } catch (err) {
                     console.error('Submission error:', err);
@@ -325,6 +327,7 @@ const EasyLevelParagraphReading = () => {
                       passageTitle: currentParagraph?.title || "Easy Reading Passage",
                       date: persisted.completedAt || new Date().toISOString(),
                     });
+                    cacheSessionAudioBlob(persisted.completedAt, recordingData.blob);
                     navigate('/EasyLevelResult', { state: { result: persisted, audioBlob: recordingData.blob } });
                   } finally {
                     setIsSubmitting(false);

@@ -153,6 +153,7 @@ const EasyLevelResult = () => {
                     criteria={result.criteria || []}
                     moduleType="reading"
                     audioBlob={location.state?.audioBlob}
+                    sessionKey={result?.completedAt}
                     previousScore={prevAttempt?.score ?? null}
                     retryPath="/easy-level-paragraph-reading"
                     retryLabel="Retry Easy Level"

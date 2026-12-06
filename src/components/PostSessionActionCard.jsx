@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { diagnoseWeakestPillar } from "../utils/remediationHelper";
+import { diagnoseWeakestPillar, getCachedSessionAudioBlob } from "../utils/remediationHelper";
 
 /**
  * Non-blocking post-session interactive panel placed inside Result pages:
@@ -16,19 +16,35 @@ export default function PostSessionActionCard({
   moduleType = "reading",
   audioBlob = null,
   audioUrl = null,
+  sessionKey = null,
   previousScore = null,
   retryPath = null,
   retryLabel = "Retry Session",
 }) {
-  const objectUrl = useMemo(() => {
-    if (!audioBlob || !(audioBlob instanceof Blob)) return null;
-    return URL.createObjectURL(audioBlob);
-  }, [audioBlob]);
+  const [objectUrl, setObjectUrl] = useState(null);
+  const resolvedBlob =
+    audioBlob instanceof Blob
+      ? audioBlob
+      : getCachedSessionAudioBlob(sessionKey);
 
   useEffect(() => {
-    if (!objectUrl) return undefined;
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [objectUrl]);
+    if (audioUrl || !resolvedBlob || !(resolvedBlob instanceof Blob)) {
+      return undefined;
+    }
+    let active = true;
+    const url = URL.createObjectURL(resolvedBlob);
+    Promise.resolve().then(() => {
+      if (active) {
+        setObjectUrl(url);
+      } else {
+        URL.revokeObjectURL(url);
+      }
+    });
+    return () => {
+      active = false;
+      URL.revokeObjectURL(url);
+    };
+  }, [resolvedBlob, audioUrl]);
 
   const playableUrl = audioUrl || objectUrl;
   const numScore = Math.round(Number(score || 0));
@@ -59,7 +75,7 @@ export default function PostSessionActionCard({
                   (Review your pacing &amp; articulation)
                 </span>
               </div>
-              <audio controls src={playableUrl} className="w-full h-9 rounded-lg" />
+              <audio controls preload="metadata" src={playableUrl} className="w-full h-9 rounded-lg" />
             </div>
           ) : (
             <div className="text-xs text-slate-600 font-medium">

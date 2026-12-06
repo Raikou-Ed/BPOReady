@@ -1,6 +1,21 @@
 import { extractActivityScore } from "./trainingReadiness";
 import { getUserActivity } from "./userData";
 
+let latestSessionAudio = { key: null, blob: null };
+
+export function cacheSessionAudioBlob(sessionKey, blob) {
+  if (!blob || !(blob instanceof Blob)) return;
+  latestSessionAudio = { key: String(sessionKey || "latest"), blob };
+}
+
+export function getCachedSessionAudioBlob(sessionKey) {
+  if (!latestSessionAudio.blob) return null;
+  if (!sessionKey || latestSessionAudio.key === String(sessionKey)) {
+    return latestSessionAudio.blob;
+  }
+  return null;
+}
+
 /**
  * Diagnoses the lowest-scoring speech pillar using module-accurate guidance
  * (so Paragraph Reading won't recommend Grammar Drills for a word-matching score).
