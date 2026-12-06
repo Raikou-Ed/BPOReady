@@ -5,6 +5,7 @@ import { getMockInterviewQuestions, submitMockInterview } from "../api/adminApi"
 import { addUserActivity, getCurrentUser } from "../utils/userData";
 import { getActiveMockInterviewCriteria } from "../utils/assessmentScoring";
 import ApplicantSidebar from "../components/ApplicantSidebar";
+import FinalInterviewGate from "../components/FinalInterviewGate";
 
 const defaultQuestions = [
   { id: 1, question_text: "Tell me about yourself and why you chose to pursue an entry-level career in the BPO industry." },
@@ -316,6 +317,7 @@ const InitialInterviewRecording = () => {
   };
 
   return (
+    <FinalInterviewGate stage="initial">
     <div className="flex min-h-screen bg-gray-50 font-poppins">
       <ApplicantSidebar activeItem="Mock Interview" />
 
@@ -385,6 +387,7 @@ const InitialInterviewRecording = () => {
         </div>
       </div>
     </div>
+    </FinalInterviewGate>
   );
 };
 

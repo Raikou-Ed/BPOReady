@@ -69,13 +69,13 @@ const MockInterview = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* When to take Initial Interview */}
-              <div className={`rounded-xl p-4 border ${initialReady ? "bg-emerald-50/60 border-emerald-200" : "bg-blue-50/50 border-blue-200"}`}>
+              <div className={`rounded-xl p-4 border ${initialReady ? "bg-emerald-50/60 border-emerald-200" : "bg-slate-50 border-slate-200"}`}>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-bold text-gray-900">
                     When to take Initial Interview (HR Screening)
                   </span>
-                  <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${initialReady ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                    {initialReady ? "Ready ✓" : "Recommended Steps"}
+                  <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${initialReady ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
+                    {initialReady ? "Unlocked ✓" : "Locked"}
                   </span>
                 </div>
 
@@ -83,7 +83,7 @@ const MockInterview = () => {
                   <li className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2">
                       <span className={`mt-0.5 font-bold ${readiness.preAssessmentDone ? "text-emerald-600" : "text-gray-400"}`}>
-                        {readiness.preAssessmentDone ? "✅" : "○"}
+                        {readiness.preAssessmentDone ? "✓" : "○"}
                       </span>
                       <span className={readiness.preAssessmentDone ? "text-gray-800 font-medium" : "text-gray-600"}>
                         Pre-Assessment completed
@@ -100,7 +100,7 @@ const MockInterview = () => {
                   <li className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2">
                       <span className={`mt-0.5 font-bold ${readiness.readingCompleted ? "text-emerald-600" : "text-gray-400"}`}>
-                        {readiness.readingCompleted ? "✅" : "○"}
+                        {readiness.readingCompleted ? "✓" : "○"}
                       </span>
                       <span className={readiness.readingCompleted ? "text-gray-800 font-medium" : "text-gray-600"}>
                         At least {readiness.requiredReadingDrills || 5} Paragraph Reading / Exercise sessions completed — {readiness.readingDrillCount}/{readiness.requiredReadingDrills || 5} done
@@ -114,6 +114,12 @@ const MockInterview = () => {
                     )}
                   </li>
                 </ul>
+
+                <p className="text-[11px] text-gray-500 mt-3 leading-relaxed">
+                  {initialReady
+                    ? "Checklist complete! You have unlocked the Initial HR Interview Simulation."
+                    : `Strict gatekeeping is active: complete your Pre-Assessment and ${readiness.requiredReadingDrills || 5} reading/exercise sessions to unlock.`}
+                </p>
               </div>
 
               {/* When to take Final Interview */}
@@ -122,15 +128,15 @@ const MockInterview = () => {
                   <span className="text-xs font-bold text-gray-900">
                     When to take Final Interview (Account Manager)
                   </span>
-                  <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${finalUnlocked ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
-                    {finalUnlocked ? "Unlocked ✓" : "🔒 Locked"}
+                  <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${finalUnlocked ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
+                    {finalUnlocked ? "Unlocked ✓" : "Locked"}
                   </span>
                 </div>
 
                 <ul className="space-y-2 text-xs">
                   <li className="flex items-start gap-2">
                     <span className={`mt-0.5 font-bold ${finalUnlocked ? "text-emerald-600" : "text-rose-500"}`}>
-                      {finalUnlocked ? "✅" : "🔒"}
+                      {finalUnlocked ? "✓" : "○"}
                     </span>
                     <span className={finalUnlocked ? "text-gray-800 font-medium" : "text-gray-600"}>
                       Initial HR Interview completed with a passing score (≥ 75%)
@@ -153,12 +159,20 @@ const MockInterview = () => {
           {/* Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* Initial Interview */}
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 hover:shadow-md transition-all flex flex-col justify-between">
+            <div className={`bg-white rounded-2xl border shadow-sm p-8 transition-all flex flex-col justify-between ${
+              initialReady ? "border-gray-200 hover:shadow-md" : "border-gray-200 bg-gray-50/70"
+            }`}>
               <div>
                 <div className="flex items-center justify-between mb-6">
-                  <div className="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center">
+                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
+                    initialReady ? "bg-blue-100 text-blue-600" : "bg-gray-200 text-gray-400"
+                  }`}>
                     <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      {initialReady ? (
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      ) : (
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      )}
                     </svg>
                   </div>
                   <span className={`text-[11px] font-bold px-3 py-1 rounded-full border ${
@@ -166,16 +180,18 @@ const MockInterview = () => {
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : initialReady
                         ? "bg-blue-50 text-blue-700 border-blue-200"
-                        : "bg-amber-50 text-amber-700 border-amber-200"
+                        : "bg-rose-50 text-rose-700 border-rose-200"
                   }`}>
                     {readiness.initialInterviewPassed
                       ? `Passed (${Math.round(readiness.bestInitialScore)}%)`
                       : initialReady
-                        ? "Recommended Next"
-                        : "Complete Checklist First"}
+                        ? "Unlocked · Ready"
+                        : "Locked (Complete Checklist)"}
                   </span>
                 </div>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">Initial Interview Simulation</h3>
+                <h3 className={`text-xl font-bold mb-2 ${initialReady ? "text-gray-800" : "text-gray-500"}`}>
+                  Initial Interview Simulation
+                </h3>
                 <p className="text-sm text-gray-600 leading-relaxed mb-6">
                   Essential HR screening questions designed to test self-introduction, communication confidence, flexibility for shifting schedules, and motivation for the BPO industry.
                 </p>
@@ -186,11 +202,31 @@ const MockInterview = () => {
                 </div>
               </div>
 
-              <Link to="/InitialInterviewRecording">
-                <button className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all text-sm cursor-pointer">
-                  {readiness.initialInterviewPassed ? "Retake Initial Interview (5 Questions)" : "Start Initial Interview (5 Questions)"}
-                </button>
-              </Link>
+              {initialReady ? (
+                <Link to="/InitialInterviewRecording">
+                  <button className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-all text-sm cursor-pointer">
+                    {readiness.initialInterviewPassed ? "Retake Initial Interview (5 Questions)" : "Start Initial Interview (5 Questions)"}
+                  </button>
+                </Link>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-medium">
+                    Complete <strong>Pre-Assessment</strong> and at least{" "}
+                    <strong>{readiness.requiredReadingDrills || 5} Reading / Exercise sessions</strong>{" "}
+                    ({readiness.readingDrillCount}/{readiness.requiredReadingDrills || 5}) to unlock Initial Interview.
+                  </div>
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-3.5 bg-gray-200 text-gray-500 font-semibold rounded-xl text-sm cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span>Initial Interview Locked</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Final Interview */}
@@ -221,7 +257,7 @@ const MockInterview = () => {
                       ? `Passed (${Math.round(readiness.bestFinalScore)}%)`
                       : finalUnlocked
                         ? "Unlocked · Ready"
-                        : "🔒 Locked (Need ≥ 75% Initial)"}
+                        : "Locked (Need ≥ 75% Initial)"}
                   </span>
                 </div>
                 <h3 className={`text-xl font-bold mb-2 ${finalUnlocked ? "text-gray-800" : "text-gray-500"}`}>
@@ -246,14 +282,17 @@ const MockInterview = () => {
               ) : (
                 <div className="space-y-2.5">
                   <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-medium">
-                    🔒 Pass the <strong>Initial Interview</strong> with at least <strong>75%</strong> to unlock Final Interview.
+                    Pass the <strong>Initial Interview</strong> with at least <strong>75%</strong> to unlock Final Interview.
                   </div>
                   <button
                     type="button"
                     disabled
                     className="w-full py-3.5 bg-gray-200 text-gray-500 font-semibold rounded-xl text-sm cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    <span>🔒 Final Interview Locked</span>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span>Final Interview Locked</span>
                   </button>
                 </div>
               )}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import ApplicantSidebar from "../components/ApplicantSidebar";
+import FinalInterviewGate from "../components/FinalInterviewGate";
 import { getMockInterviewQuestions } from "../api/adminApi";
 
 const defaultPrompt = "Tell me about yourself and why you chose to pursue an entry-level career in the BPO industry.";
@@ -86,6 +87,7 @@ const InitialInterview = () => {
   }, []);
 
   return (
+    <FinalInterviewGate stage="initial">
     <div className="flex min-h-screen bg-gray-50 font-poppins">
       <ApplicantSidebar activeItem="Mock Interview" />
 
@@ -117,6 +119,7 @@ const InitialInterview = () => {
         </div>
       </div>
     </div>
+    </FinalInterviewGate>
   );
 };
 
